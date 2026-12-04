@@ -1,0 +1,29 @@
+/*
+ * Tokens de diseño de SaludXpert.
+ * Valores tomados del código original (Java Swing, clase Vista.*).
+ * Esta es la única fuente de color y tipografía: ninguna pantalla debe
+ * escribir colores directamente.
+ */
+.root {
+    /* Marca */
+    -sx-primary:        #5379EB;   /* RGB(83,121,235), 53 usos en el original */
+    -sx-accent:         #CC33FF;   /* RGB(204,51,255), botones de registro del administrador */
+    -sx-status:         #632F88;   /* RGB(99,47,136), etiqueta de estado de cita (doctor) */
+
+    /* Superficies */
+    -sx-surface:        #FFFFFF;
+    -sx-surface-alt:    #F2F2F2;   /* fondos de paneles */
+    -sx-border:         #CCCCCC;
+    -sx-border-strong:  #292B2D;   /* RGB(41,43,45), bordes de campos de texto del doctor */
+
+    /* Texto */
+    -sx-ink:            #333333;
+    -sx-muted:          #666666;
+    -sx-on-primary:     #FFFFFF;
+
+    /*
+     * Tipografía: Roboto (títulos y texto) y Arial Narrow (etiquetas de perfil)
+     * en el original. JavaFX solo admite colores como variables, por lo que las
+     * familias se declaran en theme.css. En la Etapa 6 se empaqueta Roboto.
+     */
+}
