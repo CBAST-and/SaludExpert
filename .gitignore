@@ -1,2 +1,20 @@
-/build/
-/dist/
+# Maven
+target/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+nbproject/private/
+nbactions.xml
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Configuración local y secretos (nunca se versionan)
+config/application.local.properties
+*.env
