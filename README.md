@@ -7,14 +7,61 @@ JavaFX y una arquitectura por capas, manteniendo el diseño original.
 
 ## Estado
 
-Etapas 0 y 1 completadas: el proyecto compila y abre una ventana de arranque
-con el tema y los logos originales. Las pantallas funcionales llegan en etapas
-posteriores.
+| Etapa | Estado |
+|---|---|
+| 0 y 1. Base y build neutral | Completadas |
+| 2. Base de datos, migraciones y configuración | Completada |
+| 3. Dominio y capa de datos | Pendiente |
+| 4 a 9 | Pendientes |
+
+Las pantallas funcionales llegan en etapas posteriores. Hoy la aplicación abre una
+ventana de arranque con el tema y los logos originales.
 
 ## Requisitos
 
 - JDK 21 o superior
 - Maven 3.9 o superior (o el Maven integrado de tu IDE)
+
+## Base de datos
+
+Necesitas MySQL 8.x (recomendado 8.4 LTS) o MariaDB 10.5 o superior.
+
+```sql
+CREATE DATABASE saludxpert CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'saludxpert'@'localhost' IDENTIFIED BY 'una-contraseña-segura';
+GRANT ALL PRIVILEGES ON saludxpert.* TO 'saludxpert'@'localhost';
+```
+
+Copia `config/application.example.properties` como
+`config/application.local.properties` y pon tu contraseña. Ese archivo no se sube
+a Git. También puedes usar variables de entorno (`SALUDXPERT_DB_URL`,
+`SALUDXPERT_DB_USER`, `SALUDXPERT_DB_PASSWORD`); la lista completa de dónde se
+lee la configuración está en `src/main/resources/application.properties`.
+
+Para crear o actualizar las tablas sin abrir la interfaz:
+
+```bash
+mvn compile exec:java@migrate
+```
+
+El esquema y las decisiones de diseño están en `docs/esquema.md`.
+
+## Pruebas
+
+```bash
+mvn test
+```
+
+Las pruebas de configuración corren siempre. Las del esquema necesitan una base
+vacía **cuyo nombre termine en `_test`** (la prueba borra sus tablas) y estas
+variables; si no existen, se omiten:
+
+```powershell
+$env:SALUDXPERT_TEST_DB_URL = "jdbc:mysql://localhost:3306/saludxpert_test"
+$env:SALUDXPERT_TEST_DB_USER = "saludxpert"
+$env:SALUDXPERT_TEST_DB_PASSWORD = "tu-contraseña"
+mvn test
+```
 
 ## Ejecutar
 
@@ -39,7 +86,9 @@ src/main/java/com/saludxpert/     código Java
 src/main/resources/com/saludxpert/
     css/                          tokens de diseño y tema
     images/ icons/                recursos originales
-database/legacy/                  esquema reconstruido de la v1
+src/main/resources/db/migration/ migraciones Flyway del esquema nuevo
+config/                           ejemplo de configuración local
+database/legacy/                  esquema de la v1 y script opcional de migración de datos
 docs/                             línea base de diseño y mapeo de recursos
 ```
 
