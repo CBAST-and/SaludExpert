@@ -9,6 +9,7 @@
 -- esquema final (el esquema nuevo unifica usuarios y agrega roles).
 -- ============================================================================
 
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS SaludXpertTest CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE SaludXpertTest;
 
@@ -35,7 +36,7 @@ CREATE TABLE Paciente (
     cedula                VARCHAR(20),
     correo                VARCHAR(150),
     genero                VARCHAR(20),
-    estatura              DOUBLE,                        -- el código usa setDouble
+    estatura              DOUBLE,                        -- la interfaz la lee como entero (centímetros)
     peso                  DOUBLE,
     `contraseña`          VARCHAR(100),
     nombre_seguro         VARCHAR(100),
