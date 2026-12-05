@@ -1,6 +1,6 @@
 # Esquema de base de datos (Etapa 2)
 
-Las migraciones están en `src/main/resources/db/migration` y las aplica Flyway
+Las migraciones (V1 a V3) están en `src/main/resources/db/migration` y las aplica Flyway
 al arrancar. **Nunca se edita una migración ya aplicada**: los cambios nuevos van
 en un archivo nuevo (`V3__...sql`).
 
@@ -47,6 +47,7 @@ erDiagram
 | Citas por id, no por nombre | H-05 |
 | Restricción única por doctor, fecha y hora (y por paciente) que ignora citas canceladas | H-05 |
 | Estados y género como `ENUM`; tipo de sangre, estatura y peso con `CHECK` | H-09 |
+| V3: cédula de 11 dígitos y teléfono de 10 dígitos exigidos también por la base | H-09 |
 | `correo` y `cedula` únicos | H-09 |
 | Tabla `auditoria` | H-11 |
 | Nada se borra: las cuentas se desactivan con `activo = 0` | integridad |
@@ -54,9 +55,10 @@ erDiagram
 
 ## Decisiones que conviene revisar
 
-- **Estatura en cm y peso sin unidad.** La interfaz original lee la estatura como
-  entero (se asume centímetros). El peso se guardaba sin unidad: confirma si tus
-  usuarios lo escriben en libras o kilos y lo fijamos en la Etapa 6.
+- **Unidades.** La estatura se guarda en centímetros y el peso en libras (columna `peso_lb`, migración V3).
+- **Cédula obligatoria para pacientes.** Como en la v1, todo paciente necesita cédula de 11 dígitos. Eso deja
+  fuera a menores de edad y extranjeros. Si hay que atenderlos, hay que decidir qué documento aceptar; el
+  cambio sería solo en `Cedula.java` y en una migración nueva.
 - **`edad` en doctores y recepcionistas.** Se conserva porque el formulario original
   la pedía, pero envejece. Lo más sano sería guardar fecha de nacimiento.
 - **Franjas de cita.** La base solo exige que la hora sea un `TIME`. La regla de

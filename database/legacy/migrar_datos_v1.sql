@@ -5,8 +5,8 @@
 --
 -- Antes de ejecutarlo:
 --   1. Haz un respaldo:  mysqldump -u root -p SaludXpertTest > respaldo_v1.sql
---   2. Crea el esquema nuevo ejecutando la aplicacion v2 una vez
---      (mvn compile exec:java@migrate) contra una base vacia llamada `saludxpert`.
+--   2. Crea el esquema nuevo ejecutando la aplicacion v2 una vez (migraciones V1 a V3)
+--      con: mvn compile exec:java@migrate   contra una base vacia llamada `saludxpert`.
 --   3. Ambas bases deben estar en el mismo servidor MySQL.
 --   4. Si tus bases se llaman distinto, reemplaza SaludXpertTest (origen)
 --      y saludxpert (destino) en este archivo.
@@ -16,8 +16,10 @@
 --     salvo las recepcionistas, cuya contraseña inicial era su telefono.
 --   * Une pacientes, doctores, recepcionistas y administradores en `usuarios`.
 --   * Las citas se enlazan por correo (id antiguo -> id nuevo).
+--   * Cedula (11 digitos) y telefono (10 digitos) se guardan sin guiones ni espacios.
+--     El peso de la v1 se copia tal cual a peso_lb: se asume que estaba en libras.
 --   * Lo que no se puede migrar con seguridad se OMITE y se cuenta en el
---     informe final (hash que no es BCrypt, pacientes sin fecha de nacimiento,
+--     informe final (hash que no es BCrypt, cedula o telefono con otra longitud, pacientes sin fecha de nacimiento,
 --     doctores sin especialidad, citas con hora o fecha ilegible, y citas que
 --     chocan en la misma franja).
 --   * Si dos personas tienen la misma cedula, el script se detiene con un error
@@ -46,7 +48,7 @@ SELECT p.correo, p.`contraseña`, 'PACIENTE'
 FROM SaludXpertTest.Paciente p
 JOIN (SELECT MIN(id_paciente) AS id FROM SaludXpertTest.Paciente GROUP BY LOWER(correo)) f ON f.id = p.id_paciente
 WHERE p.correo IS NOT NULL AND p.`contraseña` LIKE '$2%'
-  AND p.fecha_de_nacimiento IS NOT NULL AND p.cedula IS NOT NULL
+  AND p.fecha_de_nacimiento IS NOT NULL AND REGEXP_REPLACE(COALESCE(p.cedula, ''), '[^0-9]', '') REGEXP '^[0-9]{11}$' AND REGEXP_REPLACE(COALESCE(p.numero_telefono, ''), '[^0-9]', '') REGEXP '^[0-9]{10}$'
   AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.correo = p.correo COLLATE utf8mb4_unicode_ci);
 
 INSERT INTO usuarios (correo, password_hash, rol)
@@ -54,7 +56,7 @@ SELECT d.correo, d.`contraseña`, 'DOCTOR'
 FROM SaludXpertTest.doctores d
 JOIN (SELECT MIN(id_doctor) AS id FROM SaludXpertTest.doctores GROUP BY LOWER(correo)) f ON f.id = d.id_doctor
 JOIN especialidades e ON e.nombre = TRIM(d.especialidad) COLLATE utf8mb4_unicode_ci
-WHERE d.correo IS NOT NULL AND d.`contraseña` LIKE '$2%' AND d.Cedula IS NOT NULL
+WHERE d.correo IS NOT NULL AND d.`contraseña` LIKE '$2%' AND REGEXP_REPLACE(COALESCE(d.Cedula, ''), '[^0-9]', '') REGEXP '^[0-9]{11}$' AND REGEXP_REPLACE(COALESCE(d.telefono, ''), '[^0-9]', '') REGEXP '^[0-9]{10}$'
   AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.correo = d.correo COLLATE utf8mb4_unicode_ci);
 
 -- La contraseña inicial de las recepcionistas era su telefono: se obliga a cambiarla.
@@ -62,7 +64,7 @@ INSERT INTO usuarios (correo, password_hash, rol, debe_cambiar_password)
 SELECT r.correo, r.`contraseña`, 'RECEPCIONISTA', 1
 FROM SaludXpertTest.recepcionista r
 JOIN (SELECT MIN(id_recepcionista) AS id FROM SaludXpertTest.recepcionista GROUP BY LOWER(correo)) f ON f.id = r.id_recepcionista
-WHERE r.correo IS NOT NULL AND r.`contraseña` LIKE '$2%' AND r.Cedula IS NOT NULL
+WHERE r.correo IS NOT NULL AND r.`contraseña` LIKE '$2%' AND REGEXP_REPLACE(COALESCE(r.Cedula, ''), '[^0-9]', '') REGEXP '^[0-9]{11}$' AND REGEXP_REPLACE(COALESCE(r.telefono, ''), '[^0-9]', '') REGEXP '^[0-9]{10}$'
   AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.correo = r.correo COLLATE utf8mb4_unicode_ci);
 
 -- En la v1 el administrador era quien tuviera un correo @admin.saludxpert.com en `users`.
@@ -75,8 +77,8 @@ GROUP BY u.correo;
 
 -- 3. Perfiles ------------------------------------------------------------------
 INSERT INTO pacientes (usuario_id, nombre, apellido, cedula, telefono, genero, fecha_nacimiento,
-                       estatura_cm, peso, tipo_sangre, nombre_seguro, direccion, enfermedades, antecedentes)
-SELECT u.id, p.nombre, p.apellido, p.cedula, COALESCE(p.numero_telefono, ''),
+                       estatura_cm, peso_lb, tipo_sangre, nombre_seguro, direccion, enfermedades, antecedentes)
+SELECT u.id, p.nombre, p.apellido, REGEXP_REPLACE(COALESCE(p.cedula, ''), '[^0-9]', ''), REGEXP_REPLACE(COALESCE(p.numero_telefono, ''), '[^0-9]', ''),
        CASE WHEN LOWER(p.genero) LIKE 'f%' THEN 'FEMENINO' ELSE 'MASCULINO' END,
        p.fecha_de_nacimiento,
        CASE WHEN p.estatura BETWEEN 30 AND 260 THEN ROUND(p.estatura) END,
@@ -87,11 +89,11 @@ SELECT u.id, p.nombre, p.apellido, p.cedula, COALESCE(p.numero_telefono, ''),
 FROM SaludXpertTest.Paciente p
 JOIN (SELECT MIN(id_paciente) AS id FROM SaludXpertTest.Paciente GROUP BY LOWER(correo)) f ON f.id = p.id_paciente
 JOIN usuarios u ON u.correo = p.correo COLLATE utf8mb4_unicode_ci AND u.rol = 'PACIENTE'
-WHERE p.fecha_de_nacimiento IS NOT NULL AND p.cedula IS NOT NULL
+WHERE p.fecha_de_nacimiento IS NOT NULL AND REGEXP_REPLACE(COALESCE(p.cedula, ''), '[^0-9]', '') REGEXP '^[0-9]{11}$' AND REGEXP_REPLACE(COALESCE(p.numero_telefono, ''), '[^0-9]', '') REGEXP '^[0-9]{10}$'
   AND NOT EXISTS (SELECT 1 FROM pacientes x WHERE x.usuario_id = u.id);
 
 INSERT INTO doctores (usuario_id, nombre, apellidos, cedula, telefono, genero, edad, especialidad_id)
-SELECT u.id, d.nombre, d.apellidos, d.Cedula, COALESCE(d.telefono, ''),
+SELECT u.id, d.nombre, d.apellidos, REGEXP_REPLACE(COALESCE(d.Cedula, ''), '[^0-9]', ''), REGEXP_REPLACE(COALESCE(d.telefono, ''), '[^0-9]', ''),
        CASE WHEN LOWER(d.Genero) LIKE 'f%' THEN 'FEMENINO' ELSE 'MASCULINO' END,
        CASE WHEN d.Edad BETWEEN 18 AND 120 THEN d.Edad END,
        e.id
@@ -99,17 +101,17 @@ FROM SaludXpertTest.doctores d
 JOIN (SELECT MIN(id_doctor) AS id FROM SaludXpertTest.doctores GROUP BY LOWER(correo)) f ON f.id = d.id_doctor
 JOIN usuarios u ON u.correo = d.correo COLLATE utf8mb4_unicode_ci AND u.rol = 'DOCTOR'
 JOIN especialidades e ON e.nombre = TRIM(d.especialidad) COLLATE utf8mb4_unicode_ci
-WHERE d.Cedula IS NOT NULL
+WHERE REGEXP_REPLACE(COALESCE(d.Cedula, ''), '[^0-9]', '') REGEXP '^[0-9]{11}$' AND REGEXP_REPLACE(COALESCE(d.telefono, ''), '[^0-9]', '') REGEXP '^[0-9]{10}$'
   AND NOT EXISTS (SELECT 1 FROM doctores x WHERE x.usuario_id = u.id);
 
 INSERT INTO recepcionistas (usuario_id, nombre, apellidos, cedula, telefono, genero, edad)
-SELECT u.id, r.nombre, r.apellidos, r.Cedula, COALESCE(r.telefono, ''),
+SELECT u.id, r.nombre, r.apellidos, REGEXP_REPLACE(COALESCE(r.Cedula, ''), '[^0-9]', ''), REGEXP_REPLACE(COALESCE(r.telefono, ''), '[^0-9]', ''),
        CASE WHEN LOWER(r.genero) LIKE 'f%' THEN 'FEMENINO' ELSE 'MASCULINO' END,
        CASE WHEN r.Edad BETWEEN 18 AND 120 THEN r.Edad END
 FROM SaludXpertTest.recepcionista r
 JOIN (SELECT MIN(id_recepcionista) AS id FROM SaludXpertTest.recepcionista GROUP BY LOWER(correo)) f ON f.id = r.id_recepcionista
 JOIN usuarios u ON u.correo = r.correo COLLATE utf8mb4_unicode_ci AND u.rol = 'RECEPCIONISTA'
-WHERE r.Cedula IS NOT NULL
+WHERE REGEXP_REPLACE(COALESCE(r.Cedula, ''), '[^0-9]', '') REGEXP '^[0-9]{11}$' AND REGEXP_REPLACE(COALESCE(r.telefono, ''), '[^0-9]', '') REGEXP '^[0-9]{10}$'
   AND NOT EXISTS (SELECT 1 FROM recepcionistas x WHERE x.usuario_id = u.id);
 
 -- 4. Citas -----------------------------------------------------------------------

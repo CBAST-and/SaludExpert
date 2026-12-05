@@ -11,7 +11,7 @@ JavaFX y una arquitectura por capas, manteniendo el diseño original.
 |---|---|
 | 0 y 1. Base y build neutral | Completadas |
 | 2. Base de datos, migraciones y configuración | Completada |
-| 3. Dominio y capa de datos | Pendiente |
+| 3. Dominio y capa de datos | Completada |
 | 4 a 9 | Pendientes |
 
 Las pantallas funcionales llegan en etapas posteriores. Hoy la aplicación abre una
@@ -82,7 +82,7 @@ de librerías.
 ## Estructura
 
 ```
-src/main/java/com/saludxpert/     código Java
+src/main/java/com/saludxpert/     código Java (config, db, dominio, datos; ver docs/arquitectura.md)
 src/main/resources/com/saludxpert/
     css/                          tokens de diseño y tema
     images/ icons/                recursos originales

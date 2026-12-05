@@ -4,79 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.saludxpert.config.DatabaseConfig;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.ArrayList;
-import java.util.List;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Prueba el esquema contra una base real. No usa Docker: necesita un servidor
- * MySQL o MariaDB local y estas variables de entorno:
- * <pre>
- *   SALUDXPERT_TEST_DB_URL       jdbc:mysql://localhost:3306/saludxpert_test
- *   SALUDXPERT_TEST_DB_USER
- *   SALUDXPERT_TEST_DB_PASSWORD
- * </pre>
- * Si no están definidas, la prueba se omite. Por seguridad, el nombre de la
- * base debe terminar en "_test" porque la prueba BORRA todas sus tablas.
- */
-class DatabaseMigrationTest {
-
-    private static Database database;
-
-    @BeforeAll
-    static void connect() throws SQLException {
-        final String url = System.getenv("SALUDXPERT_TEST_DB_URL");
-        Assumptions.assumeTrue(url != null && !url.isBlank(),
-                "SALUDXPERT_TEST_DB_URL no está definida: prueba omitida.");
-        final String path = url.contains("?") ? url.substring(0, url.indexOf('?')) : url;
-        final String name = path.substring(path.lastIndexOf('/') + 1);
-        if (!name.endsWith("_test")) {
-            throw new IllegalStateException("Por seguridad, la base de pruebas debe terminar en _test y es: " + name);
-        }
-        final String user = System.getenv().getOrDefault("SALUDXPERT_TEST_DB_USER", "root");
-        final String password = System.getenv().getOrDefault("SALUDXPERT_TEST_DB_PASSWORD", "");
-        database = Database.open(new DatabaseConfig(url, user, password, 2));
-        dropEverything();
-    }
-
-    @AfterAll
-    static void disconnect() {
-        if (database != null) {
-            database.close();
-        }
-    }
-
-    private static void dropEverything() throws SQLException {
-        try (Connection c = database.dataSource().getConnection(); Statement s = c.createStatement()) {
-            s.execute("SET FOREIGN_KEY_CHECKS = 0");
-            final List<String> tables = new ArrayList<>();
-            try (ResultSet rs = s.executeQuery("SHOW TABLES")) {
-                while (rs.next()) {
-                    tables.add(rs.getString(1));
-                }
-            }
-            for (final String table : tables) {
-                s.execute("DROP TABLE `" + table + "`");
-            }
-            s.execute("SET FOREIGN_KEY_CHECKS = 1");
-        }
-    }
-
-    @BeforeEach
-    void freshSchema() throws SQLException {
-        dropEverything();
-        database.migrate();
-    }
+/** Prueba el esquema (migraciones V1 a V3) contra una base real. Ver {@link AbstractDatabaseTest}. */
+class DatabaseMigrationTest extends AbstractDatabaseTest {
 
     private long count(final String table) throws SQLException {
         try (Connection c = database.dataSource().getConnection();
@@ -232,9 +168,44 @@ class DatabaseMigrationTest {
         try (Connection c = database.dataSource().getConnection();
                 PreparedStatement ps = c.prepareStatement(
                         "INSERT INTO pacientes (usuario_id, nombre, apellido, cedula, telefono, genero, fecha_nacimiento, tipo_sangre) "
-                                + "VALUES (?, 'A', 'B', '1', '1', 'FEMENINO', '1990-01-01', 'Z+')")) {
+                                + "VALUES (?, 'A', 'B', '00100000009', '8090000000', 'FEMENINO', '1990-01-01', 'Z+')")) {
             ps.setLong(1, usuario);
             assertThrows(SQLException.class, ps::executeUpdate);
         }
+    }
+
+    private void insertarPacienteCon(final String cedula, final String telefono, final String pesoLb) throws SQLException {
+        final long usuario = insertUsuario(cedula + "@x.com", "PACIENTE");
+        try (Connection c = database.dataSource().getConnection();
+                PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO pacientes (usuario_id, nombre, apellido, cedula, telefono, genero, fecha_nacimiento, peso_lb) "
+                                + "VALUES (?, 'A', 'B', ?, ?, 'FEMENINO', '1990-01-01', ?)")) {
+            ps.setLong(1, usuario);
+            ps.setString(2, cedula);
+            ps.setString(3, telefono);
+            if (pesoLb == null) {
+                ps.setNull(4, java.sql.Types.DECIMAL);
+            } else {
+                ps.setBigDecimal(4, new java.math.BigDecimal(pesoLb));
+            }
+            ps.executeUpdate();
+        }
+    }
+
+    @Test
+    void weightIsStoredInPoundsAndRangeChecked() throws SQLException {
+        insertarPacienteCon("00100000011", "8090000000", "150.50");
+        insertarPacienteCon("00100000012", "8090000000", null);
+        assertThrows(SQLException.class, () -> insertarPacienteCon("00100000013", "8090000000", "0"));
+        assertThrows(SQLException.class, () -> insertarPacienteCon("00100000014", "8090000000", "701"));
+        assertEquals(2, count("pacientes"));
+    }
+
+    @Test
+    void cedulaAndPhoneFormatsAreEnforcedByTheDatabase() throws SQLException {
+        assertThrows(SQLException.class, () -> insertarPacienteCon("123", "8090000000", null));
+        assertThrows(SQLException.class, () -> insertarPacienteCon("0010000002A", "8090000000", null));
+        assertThrows(SQLException.class, () -> insertarPacienteCon("00100000021", "12345", null));
+        assertEquals(0, count("pacientes"));
     }
 }
