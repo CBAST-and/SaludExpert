@@ -15,36 +15,36 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /** Datos de ejemplo para las pruebas. */
-final class Datos {
+public final class Datos {
 
-    static final PasswordHash HASH = new PasswordHash("$2a$12$" + "a".repeat(53));
+    public static final PasswordHash HASH = new PasswordHash("$2a$12$" + "a".repeat(53));
 
     private Datos() {
     }
 
-    static NuevoUsuario usuario(final String correo, final Rol rol) {
+    public static NuevoUsuario usuario(final String correo, final Rol rol) {
         return new NuevoUsuario(Correo.de(correo), HASH, rol, false);
     }
 
     /** Paciente con todos los campos. La cédula debe tener 11 dígitos. */
-    static NuevoPaciente pacienteCompleto(final String cedula) {
+    public static NuevoPaciente pacienteCompleto(final String cedula) {
         return new NuevoPaciente("Ana", "Pérez", Cedula.de(cedula), Telefono.de("809-555-1234"), Genero.FEMENINO,
                 LocalDate.of(1990, 5, 17), 165, new BigDecimal("150.55"), TipoSangre.O_POSITIVO, "ARS Semma",
                 "Calle Duarte #5, Higüey", "Hipertensión", "Cirugía de apéndice en 2015");
     }
 
     /** Paciente con solo los campos obligatorios. */
-    static NuevoPaciente pacienteMinimo(final String cedula) {
+    public static NuevoPaciente pacienteMinimo(final String cedula) {
         return new NuevoPaciente("Beto", "Díaz", Cedula.de(cedula), Telefono.de("8295550000"), Genero.MASCULINO,
                 LocalDate.of(1985, 1, 2), null, null, null, null, null, null, null);
     }
 
-    static NuevoDoctor doctor(final String cedula, final long especialidadId) {
+    public static NuevoDoctor doctor(final String cedula, final long especialidadId) {
         return new NuevoDoctor("Luis", "Gómez", Cedula.de(cedula), Telefono.de("8091112222"), Genero.MASCULINO, 40,
                 especialidadId);
     }
 
-    static NuevaRecepcionista recepcionista(final String cedula) {
+    public static NuevaRecepcionista recepcionista(final String cedula) {
         return new NuevaRecepcionista("Rita", "Mora", Cedula.de(cedula), Telefono.de("8093334444"), Genero.FEMENINO, 29);
     }
 }

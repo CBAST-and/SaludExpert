@@ -65,9 +65,9 @@ erDiagram
   franjas de 30 minutos entre 7:00 y 22:00 (las que ofrecía la v1) se aplicará en
   la capa de servicio en la Etapa 5.
 - **Primer administrador.** No se crea con SQL para no dejar una contraseña conocida
-  en el repositorio. Se creará en la Etapa 4 con un asistente de primer arranque.
+  en el repositorio. La lógica está en `PrimerArranqueServicio` (Etapa 4); el asistente visual se hace en la Etapa 6.
 - **Datos clínicos en texto plano.** `enfermedades` y `antecedentes` no están
-  cifrados. Eso se evalúa en la Etapa 4 (H-11).
+  cifrados. Su protección (acceso por rol, auditoría) está en la Etapa 4; ver `docs/seguridad.md` para lo que sigue pendiente (H-11).
 
 ## Migrar datos de la v1
 
