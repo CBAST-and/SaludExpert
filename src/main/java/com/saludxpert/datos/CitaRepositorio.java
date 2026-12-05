@@ -106,6 +106,18 @@ public final class CitaRepositorio {
                 }, rs -> 1).isEmpty();
     }
 
+    /**
+     * ¿El doctor tiene alguna cita no cancelada con ese paciente? Es la condición para
+     * que el doctor pueda ver la ficha clínica del paciente.
+     */
+    public boolean existeCitaEntre(final long doctorId, final long pacienteId) {
+        return !jdbc.query("SELECT 1 FROM citas WHERE doctor_id = ? AND paciente_id = ? AND estado <> 'CANCELADA' "
+                + "LIMIT 1", ps -> {
+                    ps.setLong(1, doctorId);
+                    ps.setLong(2, pacienteId);
+                }, rs -> 1).isEmpty();
+    }
+
     /** Horas con cita activa de un doctor ese día; sirve para ocultar franjas no disponibles. */
     public List<LocalTime> horasOcupadas(final long doctorId, final LocalDate fecha) {
         return jdbc.query("SELECT hora FROM citas WHERE doctor_id = ? AND fecha = ? AND estado <> 'CANCELADA' "

@@ -52,6 +52,12 @@ public final class UsuarioRepositorio {
         return jdbc.query(SELECT + " WHERE rol = ? ORDER BY correo", ps -> ps.setString(1, rol.name()), MAPPER);
     }
 
+    /** Cuántas cuentas activas hay con ese rol. */
+    public long contarActivosPorRol(final Rol rol) {
+        return jdbc.queryOne("SELECT COUNT(*) AS n FROM usuarios WHERE rol = ? AND activo = 1",
+                ps -> ps.setString(1, rol.name()), rs -> rs.getLong("n")).orElse(0L);
+    }
+
     /**
      * Crea la cuenta.
      *
@@ -91,6 +97,12 @@ public final class UsuarioRepositorio {
                     ps.setObject(1, ahora);
                     ps.setLong(2, id);
                 });
+    }
+
+    /** Borra los intentos fallidos y el bloqueo (por ejemplo, cuando el bloqueo ya expiró). */
+    public void reiniciarIntentos(final long id) {
+        jdbc.update("UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id = ?",
+                ps -> ps.setLong(1, id));
     }
 
     public void cambiarPassword(final long id, final PasswordHash nuevoHash, final boolean debeCambiar) {

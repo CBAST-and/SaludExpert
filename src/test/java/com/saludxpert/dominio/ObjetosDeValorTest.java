@@ -67,6 +67,13 @@ class ObjetosDeValorTest {
     }
 
     @Test
+    void passwordHashSoloAceptaLaRevisionQueLaBibliotecaSabeVerificar() {
+        assertThrows(ValidacionException.class, () -> new PasswordHash("$2b$12$" + "a".repeat(53)));
+        assertThrows(ValidacionException.class, () -> new PasswordHash("$2y$12$" + "a".repeat(53)));
+        new PasswordHash("$2a$04$" + "a".repeat(53));
+    }
+
+    @Test
     void passwordHashValidoNuncaApareceEnToString() {
         final PasswordHash hash = new PasswordHash(HASH_VALIDO);
         assertFalse(hash.toString().contains("aaaa"));

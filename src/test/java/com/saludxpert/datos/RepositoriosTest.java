@@ -119,9 +119,9 @@ class RepositoriosTest extends AbstractDatabaseTest {
     void cambiarPasswordLimpiaElBloqueoYMarcaElCambioObligatorio() {
         final Usuario u = usuarios.insertar(Datos.usuario("ana@correo.com", Rol.PACIENTE));
         usuarios.registrarIntentoFallido(u.id(), 1, LocalDateTime.now().plusMinutes(5));
-        usuarios.cambiarPassword(u.id(), new com.saludxpert.dominio.PasswordHash("$2b$12$" + "b".repeat(53)), true);
+        usuarios.cambiarPassword(u.id(), new com.saludxpert.dominio.PasswordHash("$2a$12$" + "b".repeat(53)), true);
         final Usuario tras = usuarios.buscarPorId(u.id()).orElseThrow();
-        assertEquals("$2b$12$" + "b".repeat(53), tras.passwordHash().valor());
+        assertEquals("$2a$12$" + "b".repeat(53), tras.passwordHash().valor());
         assertTrue(tras.debeCambiarPassword());
         assertEquals(0, tras.intentosFallidos());
         assertNull(tras.bloqueadoHasta());
