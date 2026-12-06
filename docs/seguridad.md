@@ -1,7 +1,10 @@
-# Seguridad (Etapa 4)
+# Seguridad
 
-Este documento explica qué protege el sistema, qué decisiones se tomaron y qué queda pendiente.
-Las reglas están en `com.saludxpert.seguridad` (piezas básicas) y `com.saludxpert.servicios` (casos de uso).
+Qué protege el sistema, qué decisiones se tomaron y qué queda pendiente. Las piezas están en
+`com.saludxpert.seguridad` y los casos de uso en `com.saludxpert.servicios`.
+
+Convención: lo que no quita funcionalidad y se puede dejar para cuando el software esté funcionando se anota
+en la sección **Pendientes** de este archivo, no se descarta. Lo que no es de seguridad va en `docs/pendientes.md`.
 
 ## Qué cambió respecto a la v1
 
@@ -9,39 +12,44 @@ Las reglas están en `com.saludxpert.seguridad` (piezas básicas) y `com.saludxp
 |---|---|---|
 | Registrarse y luego no poder entrar (tablas distintas) | Cuenta y perfil se crean juntos en una transacción; el login lee de la misma tabla | H-01 |
 | Doctores, recepcionistas y administradores sin forma de entrar | Un solo login para todos; el administrador se crea en el primer arranque | H-02 |
-| El rol dependía del sufijo del correo | El rol está en la base de datos y lo fija el sistema; registrarse con `x@admin.saludxpert.com` crea un paciente | H-03 |
-| Contraseña mínima: "no vacía" | Política de contraseñas (ver abajo) | H-07 |
-| Contraseña inicial de la recepcionista = su teléfono | Contraseña temporal aleatoria y cambio obligatorio al entrar | H-07 |
-| Mensajes distintos para correo inexistente y clave incorrecta | Siempre el mismo mensaje | H-07 |
+| El rol dependía del sufijo del correo | El rol está en la base de datos y lo fija el sistema | H-03 |
+| Contraseña mínima: "no vacía" | Política de contraseñas y Argon2id | H-07 |
+| Contraseña inicial de la recepcionista = su teléfono | Contraseña temporal aleatoria; el cambio se exige en el servidor | H-07 |
+| Mensajes distintos para correo inexistente y clave incorrecta | Siempre el mismo mensaje y el mismo tiempo de respuesta | H-07 |
 | Sin límite de intentos | Bloqueo de 15 minutos tras 5 fallos | H-07 |
-| Cualquiera veía datos de salud; sin registro de accesos | Acceso por rol (ver abajo) y auditoría de consultas clínicas | H-04 (ficha), H-11 |
+| Cualquiera veía datos de salud y todas las citas | Acceso por rol, relación doctor-paciente y auditoría; cada paciente ve solo sus citas | H-04, H-11 |
 | Errores de base de datos ocultos | Se propagan; si no se puede auditar un acceso clínico, no se entregan los datos | H-06 |
+| Reservas duplicadas, sin reglas de horario | La base impide la doble reserva; las reglas de horario se validan en el servidor | H-05 |
 
 ## Contraseñas
 
-Reglas para una contraseña nueva (`PoliticaPassword`):
+**Algoritmo: Argon2id** (Bouncy Castle), con 64 MiB de memoria, 3 pasadas y 1 hilo (unos 200 ms por
+verificación). Es la primera opción de OWASP; supera su mínimo (19 MiB, 2 pasadas, 1 hilo). Cambiamos desde
+BCrypt, que usaba la v1, porque no había datos que migrar:
 
-- Al menos 10 caracteres y como máximo 72 bytes. BCrypt ignora todo lo que pase de 72 bytes, así que
-  permitirlo sería engañar a quien escribe una clave larga. Una prueba lo verifica con la biblioteca real.
-- Debe combinar letras y números.
-- No puede estar en una lista corta de contraseñas comunes ni contener el nombre de usuario del correo.
+- Argon2id necesita mucha memoria, lo que encarece los ataques con GPU; BCrypt no.
+- No corta la contraseña en 72 bytes (BCrypt sí, en silencio).
+- Los parámetros viajan dentro del hash (formato estándar PHC): se pueden subir en el futuro y los hashes
+  viejos se actualizan solos cuando la persona inicia sesión (`necesitaRehash`).
 
-Se guardan con BCrypt (coste 12, unos 280 ms por verificación). `PasswordHash` solo admite el formato
-`$2a$`, que es el que la biblioteca (jBCrypt, la misma de la v1) genera y sabe verificar; los hashes de la v1
-siguen siendo válidos. Las contraseñas temporales (12 caracteres aleatorios, sin caracteres que se confunden)
-se muestran una sola vez al administrador y no se guardan en ningún sitio.
+Garantías verificadas por pruebas: coincide con el vector de referencia oficial de Argon2id; un hash con
+parámetros fuera de rango (por ejemplo, 9 GB de memoria) no verifica y no gasta memoria (sin ese tope, la
+prueba termina con `OutOfMemoryError`); la comparación es de tiempo constante.
+
+Reglas para una contraseña nueva (`PoliticaPassword`): de 10 a 128 caracteres, con letras y números, que no esté en
+una lista corta de contraseñas comunes ni contenga el nombre de usuario del correo. Las contraseñas temporales (12
+caracteres aleatorios, sin caracteres que se confunden) se muestran una sola vez al administrador y no se guardan.
 
 ## Inicio de sesión y bloqueo
 
-- **No se revela qué correos existen.** Correo inexistente, malformado, cuenta desactivada y contraseña
-  incorrecta dan el mismo mensaje. Cuando el correo no existe se hace igualmente una verificación falsa para que
-  el tiempo de respuesta no lo delate (medido con el coste real: 282 ms frente a 277 ms).
-- **Bloqueo:** 5 intentos fallidos bloquean la cuenta 15 minutos. Mientras está bloqueada no se suman más
-  intentos, y solo quien escribe la contraseña correcta recibe el aviso de bloqueo. Al vencer, el contador
-  empieza de cero.
-- Un login correcto borra los intentos fallidos. Cambiar la contraseña con una "actual" incorrecta también cuenta
-  como intento fallido, para que una sesión abandonada no sirva para adivinar la clave.
-- Todo queda en la auditoría, sin contraseñas y sin copiar el correo que alguien escribió si no existe.
+- **No se revela qué correos existen.** Correo inexistente, malformado, cuenta desactivada y contraseña incorrecta dan
+  el mismo mensaje. Si el correo no existe se hace igualmente una verificación falsa; medido con BCrypt la
+  diferencia de tiempos fue de 282 ms frente a 277 ms, y el mecanismo es el mismo con Argon2id.
+- **Bloqueo:** 5 intentos fallidos bloquean la cuenta 15 minutos. Mientras está bloqueada no se suman más intentos y solo
+  quien escribe la contraseña correcta recibe el aviso. Al vencer, el contador empieza de cero.
+- Cambiar la contraseña con una "actual" incorrecta también cuenta como intento fallido.
+- **Contraseña temporal = acceso limitado, en el servidor.** Mientras la sesión tenga el cambio pendiente, lo único que
+  permite cualquier servicio es cambiar la contraseña. No depende de que la pantalla lo haga cumplir.
 
 ## Quién puede qué
 
@@ -49,50 +57,71 @@ Una sola tabla, en `Autorizacion.java`. Se aplica el mínimo privilegio:
 
 | | Paciente | Doctor | Recepción | Administrador |
 |---|---|---|---|---|
-| Agendar, ver y cancelar sus citas | sí | | | |
-| Ver su agenda y atender citas | | sí | | |
-| Ver todas las citas, agendar y cancelar por otros | | | sí | |
+| Agendar, reprogramar y cancelar sus citas | sí | | | |
+| Ver su agenda y atender citas (iniciar y finalizar) | | sí | | |
+| Ver todas las citas; agendar, reprogramar y cancelar las de otros | | | sí | |
 | Ver datos básicos de pacientes | | | sí | no |
 | Ver la ficha clínica | solo la suya | solo de pacientes con cita no cancelada | no | no |
+| Configurar el centro, el horario, los días cerrados y el horario de cada doctor | | | | sí |
 | Gestionar doctores, recepcionistas, especialidades y cuentas | | | | sí |
 | Ver la auditoría | | | | sí |
 | Cambiar su propia contraseña | sí | sí | sí | sí |
 
 Las pantallas no deciden permisos: cada servicio recibe la `Sesion` y verifica con `sesion.exigir(permiso)`.
-Un doctor sin cita con el paciente recibe el mismo error exista o no el paciente.
+Un paciente que pide una cita ajena o inexistente recibe el mismo error; un doctor sin cita con el paciente, también.
 
 ## Auditoría
 
-Queda registrado: inicios de sesión (correctos y fallidos), cambios y restablecimientos de contraseña, altas,
-activaciones y desactivaciones de cuentas, la creación del primer administrador y **cada consulta de una ficha
-clínica por parte de un doctor**. Es un registro de solo agregar. El detalle nunca incluye contraseñas ni datos
-de salud. Las consultas clínicas se auditan en modo obligatorio: si falla el registro, no se entrega el dato.
+Queda registrado: inicios de sesión (correctos y fallidos), cambios de contraseña, altas y bajas de cuentas, creación
+del primer administrador, **cada consulta de una ficha clínica por un doctor**, cada cita agendada, cancelada o
+reprogramada, y los cambios de configuración, horario y días cerrados. Es un registro de solo agregar. El detalle nunca
+incluye contraseñas ni datos de salud. Las consultas clínicas se auditan en modo obligatorio: si falla el registro, no
+se entrega el dato.
 
 ## Primer administrador
 
-El esquema no trae ninguna cuenta ni contraseña conocida (la v1 mencionaba `admin` / `admin123`). Al primer
-arranque, `PrimerArranqueServicio.necesitaConfiguracionInicial()` indica si hay que mostrar un asistente
-(Etapa 6) que crea el primer administrador con una contraseña elegida por la persona. Después de eso, ese
-servicio ya no permite crear otro.
+El esquema no trae ninguna cuenta ni contraseña conocida. Al primer arranque, `PrimerArranqueServicio` indica si hay que
+crear el primer administrador (asistente visual en la Etapa 6) y solo funciona mientras no exista ninguno.
 
-## Limitaciones y decisiones para revisar
+## Pendientes de seguridad
 
-- **Bloqueo por cuenta.** Alguien que conozca el correo de otra persona puede bloquearle la cuenta 15 minutos
-  escribiendo claves erróneas. Es el costo habitual de este tipo de bloqueo; el administrador puede reactivar
-  la cuenta (`CuentasServicio.reactivar`) y el bloqueo expira solo.
-- **jBCrypt es una biblioteca antigua.** Se conserva para que los hashes de la v1 sigan valiendo y porque
-  funciona bien; si quieres una más mantenida (por ejemplo `at.favre.lib:bcrypt`), el cambio queda dentro de
-  `PasswordService`.
-- **Las contraseñas pasan como `String`.** JavaFX entrega el campo de contraseña como texto, así que no se
-  pueden borrar de memoria con certeza después de usarlas.
-- **Sin cierre por inactividad.** La sesión vive en memoria mientras la aplicación esté abierta. El cierre
-  automático tras unos minutos sin actividad es una función de interfaz y se agrega en la Etapa 6.
-- **Datos clínicos sin cifrado por campo (H-11, parcial).** Ya hay control de acceso por rol, relación doctor-paciente
-  y auditoría. Falta, y depende de cómo se despliegue: conexión cifrada a la base (`sslMode=REQUIRED`, ver
-  `config/application.example.properties`), cifrado de disco del servidor y un usuario de base de datos con
-  privilegios mínimos (Etapa 8). El cifrado por campo exige manejar claves y se deja fuera a propósito.
-- **Primer arranque con dos instancias a la vez.** Si dos personas abren el asistente exactamente a la vez en
-  equipos distintos, podrían crearse dos administradores. Es poco probable y no abre ninguna puerta.
-- **Correos de rol.** Un paciente puede registrarse con `algo@doctor.saludxpert.com`. No da ningún privilegio, pero
-  si se quiere evitar la confusión se puede bloquear esos dominios en el registro.
-- **Restricción de tipo de documento.** Ver la nota sobre la cédula obligatoria en `docs/esquema.md`.
+Ordenados de mayor a menor importancia. Ninguno quita funcionalidad; se atacan cuando el software esté funcionando.
+
+**Antes de usar con datos reales de pacientes**
+- **Conexión cifrada a la base de datos** (`sslMode=REQUIRED`, ya hay un ejemplo en `config/application.example.properties`)
+  y **usuario de base de datos con privilegios mínimos** en producción (hoy el usuario de desarrollo lo puede todo
+  porque las migraciones crean tablas). Etapa 8.
+- **Cifrado de disco** del servidor de base de datos y de los respaldos. Es de despliegue, no de código.
+- **Datos clínicos sin cifrado por campo** (H-11, parcial). Ya hay control de acceso, relación doctor-paciente y
+  auditoría. El cifrado por campo exige manejar claves y se deja fuera a propósito hasta decidir cómo se gestionan.
+- **Recuperación de contraseña por la propia persona.** Hoy solo el administrador puede restablecerla. Un "olvidé mi
+  contraseña" por correo exige un servicio de correo.
+- **Auditoría manipulable por quien tenga acceso a la base de datos.** Para un registro a prueba de manipulación habría
+  que encadenar hashes o enviarlo a un almacenamiento aparte. También falta definir retención y rotación.
+
+**Mejoras de endurecimiento**
+- **Doble factor (TOTP)** para administradores y doctores.
+- **Cierre de sesión por inactividad.** Es de interfaz, Etapa 6.
+- **Secreto de la base de datos en un archivo de texto** del usuario. Se puede pasar a un almacén del sistema
+  (Windows Credential Manager, Keychain) en el empaquetado.
+- **Pepper** (secreto del lado de la aplicación mezclado con la contraseña antes de Argon2id): descartado por ahora porque
+  complica la rotación; se reevalúa si se decide cifrar campos y ya hay gestión de claves.
+- **Revisar los parámetros de Argon2id** cada dos años o al cambiar el hardware objetivo. Subirlos es solo cambiar
+  `ParametrosArgon2.PRODUCCION`: los hashes se actualizan al iniciar sesión.
+- **Límite de frecuencia al reservar y cancelar** (hoy solo hay un máximo de citas pendientes por paciente, que ya
+  evita acaparar franjas, pero no frena a alguien que reserve y cancele en bucle).
+- **Escaneo de vulnerabilidades de dependencias** (OWASP Dependency-Check) en la integración continua. Etapa 7.
+- **Firma del instalador** y comprobación de integridad. Bouncy Castle es un JAR firmado: al empaquetar hay que evitar
+  fusionarlo en un solo JAR (rompe la firma). Etapa 8.
+- **Revisar los logs al construir la interfaz:** que ningún nivel (ni DEBUG) escriba datos personales ni de salud.
+
+**Limitaciones aceptadas (decisiones tomadas)**
+- **El bloqueo es por cuenta**, así que quien conozca un correo puede bloquear esa cuenta 15 minutos. El administrador
+  puede reactivarla y el bloqueo expira solo.
+- **Las contraseñas pasan como `String`**: JavaFX entrega el campo de contraseña como texto y no se puede borrar de
+  memoria con certeza.
+- **Primer arranque con dos instancias a la vez:** podrían crearse dos administradores. Poco probable y sin riesgo real.
+- **Correos de rol:** un paciente puede registrarse con `algo@doctor.saludxpert.com`. No da ningún privilegio; si se quiere
+  evitar la confusión se puede bloquear esos dominios.
+- **Los doctores no pueden cancelar citas**: lo hace recepción. Si se quiere, es un permiso nuevo.
+- **Cédula obligatoria para pacientes** (ver `docs/esquema.md`).

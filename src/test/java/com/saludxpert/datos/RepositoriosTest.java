@@ -119,9 +119,9 @@ class RepositoriosTest extends AbstractDatabaseTest {
     void cambiarPasswordLimpiaElBloqueoYMarcaElCambioObligatorio() {
         final Usuario u = usuarios.insertar(Datos.usuario("ana@correo.com", Rol.PACIENTE));
         usuarios.registrarIntentoFallido(u.id(), 1, LocalDateTime.now().plusMinutes(5));
-        usuarios.cambiarPassword(u.id(), new com.saludxpert.dominio.PasswordHash("$2a$12$" + "b".repeat(53)), true);
+        usuarios.cambiarPassword(u.id(), new com.saludxpert.dominio.PasswordHash("$argon2id$v=19$m=65536,t=3,p=1$" + "b".repeat(22) + "$" + "b".repeat(43)), true);
         final Usuario tras = usuarios.buscarPorId(u.id()).orElseThrow();
-        assertEquals("$2a$12$" + "b".repeat(53), tras.passwordHash().valor());
+        assertEquals("$argon2id$v=19$m=65536,t=3,p=1$" + "b".repeat(22) + "$" + "b".repeat(43), tras.passwordHash().valor());
         assertTrue(tras.debeCambiarPassword());
         assertEquals(0, tras.intentosFallidos());
         assertNull(tras.bloqueadoHasta());
@@ -383,5 +383,59 @@ class RepositoriosTest extends AbstractDatabaseTest {
         citas.actualizarEstado(a.id(), EstadoCita.FINALIZADA, null);
         assertFalse(citas.reprogramar(a.id(), DIA.plusDays(2), LocalTime.of(9, 0)));
         assertFalse(citas.reprogramar(999_999, DIA, LocalTime.of(9, 0)));
+    }
+
+    @Test
+    void elPacienteNoPuedeTenerOtraCitaActivaALaMismaHoraPeroUnaCanceladaNoCuenta() {
+        final Paciente p = crearPaciente("ana@x.com", "00112345678");
+        final Doctor d = crearDoctor("luis@doctor.saludxpert.com", "00212345678");
+        final Cita c = citas.insertar(cita(p, d, DIA, LocalTime.of(10, 0)));
+        assertTrue(citas.franjaOcupadaPorPaciente(p.id(), DIA, LocalTime.of(10, 0), 0));
+        assertFalse(citas.franjaOcupadaPorPaciente(p.id(), DIA, LocalTime.of(10, 0), c.id()),
+                "La propia cita se puede excluir (al reprogramarla)");
+        assertFalse(citas.franjaOcupadaPorPaciente(p.id(), DIA, LocalTime.of(10, 30), 0));
+        citas.cambiarEstado(c.id(), EstadoCita.PENDIENTE, EstadoCita.CANCELADA, "x");
+        assertFalse(citas.franjaOcupadaPorPaciente(p.id(), DIA, LocalTime.of(10, 0), 0));
+    }
+
+    @Test
+    void sePuedenContarLasCitasPendientesDeUnPacienteYLasActivasDelCentro() {
+        final Paciente p = crearPaciente("ana@x.com", "00112345678");
+        final Doctor d = crearDoctor("luis@doctor.saludxpert.com", "00212345678");
+        final Cita a = citas.insertar(cita(p, d, DIA, LocalTime.of(10, 0)));
+        final Cita b = citas.insertar(cita(p, d, DIA.plusDays(1), LocalTime.of(10, 0)));
+        final Cita vieja = citas.insertar(cita(p, d, DIA.minusDays(10), LocalTime.of(10, 0)));
+        final Cita cancelada = citas.insertar(cita(p, d, DIA.plusDays(2), LocalTime.of(10, 0)));
+        citas.cambiarEstado(cancelada.id(), EstadoCita.PENDIENTE, EstadoCita.CANCELADA, "x");
+
+        assertEquals(2, citas.contarPendientesDePaciente(p.id(), DIA));
+        assertEquals(3, citas.contarPendientesDePaciente(p.id(), DIA.minusDays(30)));
+        assertEquals(0, citas.contarPendientesDePaciente(999_999, DIA));
+
+        assertEquals(2, citas.contarActivasDesde(DIA));
+        citas.cambiarEstado(a.id(), EstadoCita.PENDIENTE, EstadoCita.EN_CURSO, null);
+        assertEquals(2, citas.contarActivasDesde(DIA), "En curso sigue siendo activa");
+        citas.cambiarEstado(a.id(), EstadoCita.EN_CURSO, EstadoCita.FINALIZADA, null);
+        assertEquals(1, citas.contarActivasDesde(DIA));
+        assertEquals(b.id(), citas.listarPorDoctorYFecha(d.id(), DIA.plusDays(1)).get(0).cita().id());
+        assertNotNull(vieja);
+    }
+
+    @Test
+    void cambiarEstadoSoloActuaSiLaCitaSigueEnElEstadoEsperado() {
+        final Paciente p = crearPaciente("ana@x.com", "00112345678");
+        final Doctor d = crearDoctor("luis@doctor.saludxpert.com", "00212345678");
+        final Cita c = citas.insertar(cita(p, d, DIA, LocalTime.of(10, 0)));
+
+        assertFalse(citas.cambiarEstado(c.id(), EstadoCita.EN_CURSO, EstadoCita.FINALIZADA, null),
+                "Estaba pendiente, no en curso");
+        assertEquals(EstadoCita.PENDIENTE, citas.buscarPorId(c.id()).orElseThrow().estado());
+
+        assertTrue(citas.cambiarEstado(c.id(), EstadoCita.PENDIENTE, EstadoCita.CANCELADA, "  Motivo "));
+        assertEquals("Motivo", citas.buscarPorId(c.id()).orElseThrow().motivoCancelacion());
+        assertFalse(citas.cambiarEstado(c.id(), EstadoCita.PENDIENTE, EstadoCita.EN_CURSO, null),
+                "Ya no estaba pendiente");
+        assertEquals(EstadoCita.CANCELADA, citas.buscarPorId(c.id()).orElseThrow().estado());
+        assertFalse(citas.cambiarEstado(999_999, EstadoCita.PENDIENTE, EstadoCita.EN_CURSO, null));
     }
 }

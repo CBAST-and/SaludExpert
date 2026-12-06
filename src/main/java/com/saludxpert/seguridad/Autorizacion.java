@@ -23,6 +23,7 @@ public final class Autorizacion {
                 Permiso.AGENDAR_CITA_PROPIA,
                 Permiso.VER_CITAS_PROPIAS,
                 Permiso.CANCELAR_CITA_PROPIA,
+                Permiso.REPROGRAMAR_CITA_PROPIA,
                 Permiso.VER_FICHA_PROPIA,
                 Permiso.CAMBIAR_PROPIA_PASSWORD));
         MATRIZ.put(Rol.DOCTOR, EnumSet.of(
@@ -34,6 +35,7 @@ public final class Autorizacion {
                 Permiso.VER_TODAS_LAS_CITAS,
                 Permiso.AGENDAR_PARA_PACIENTES,
                 Permiso.CANCELAR_CUALQUIER_CITA,
+                Permiso.REPROGRAMAR_CUALQUIER_CITA,
                 Permiso.BUSCAR_PACIENTES,
                 Permiso.VER_FICHA_BASICA_PACIENTES,
                 Permiso.CAMBIAR_PROPIA_PASSWORD));
@@ -41,6 +43,7 @@ public final class Autorizacion {
                 Permiso.GESTIONAR_DOCTORES,
                 Permiso.GESTIONAR_RECEPCIONISTAS,
                 Permiso.GESTIONAR_ESPECIALIDADES,
+                Permiso.GESTIONAR_HORARIOS,
                 Permiso.GESTIONAR_CUENTAS,
                 Permiso.VER_AUDITORIA,
                 Permiso.CAMBIAR_PROPIA_PASSWORD));

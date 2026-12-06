@@ -49,10 +49,10 @@ class FichaPacienteServicioTest extends AbstractDatabaseTest {
 
         final CuentaCreada<Doctor> d1 = ctx.registrarDoctorConCuenta(admin, "luis@doctor.saludxpert.com");
         final CuentaCreada<Doctor> d2 = ctx.registrarDoctorConCuenta(admin, "marta@doctor.saludxpert.com");
-        doctorConCita = ctx.autenticacion.iniciarSesion("luis@doctor.saludxpert.com", d1.passwordTemporal());
-        doctorSinCita = ctx.autenticacion.iniciarSesion("marta@doctor.saludxpert.com", d2.passwordTemporal());
+        doctorConCita = ctx.activar("luis@doctor.saludxpert.com", d1.passwordTemporal());
+        doctorSinCita = ctx.activar("marta@doctor.saludxpert.com", d2.passwordTemporal());
         final var r = ctx.registrarRecepcionista(admin, "rita@recepcionista.saludxpert.com");
-        recepcion = ctx.autenticacion.iniciarSesion("rita@recepcionista.saludxpert.com", r.passwordTemporal());
+        recepcion = ctx.activar("rita@recepcionista.saludxpert.com", r.passwordTemporal());
 
         citaDeAna = ctx.citas.insertar(new NuevaCita(ana.id(), d1.perfil().id(), LocalDate.of(2027, 2, 1),
                 LocalTime.of(10, 0), "Control"));

@@ -1,8 +1,16 @@
-# Esquema de base de datos (Etapa 2)
+# Esquema de base de datos
 
-Las migraciones (V1 a V3) están en `src/main/resources/db/migration` y las aplica Flyway
-al arrancar. **Nunca se edita una migración ya aplicada**: los cambios nuevos van
-en un archivo nuevo (`V3__...sql`).
+Las migraciones están en `src/main/resources/db/migration` y las aplica Flyway al arrancar.
+
+## Cómo se manejan las migraciones mientras no hay base real
+
+Hoy **no existe ninguna base de datos real**, así que `V1__esquema_base.sql` y `V2__datos_iniciales.sql` se
+editan directamente en lugar de apilar parches (`V3`, `V4`...). Para probar un cambio basta recrear las bases con
+`database/dev/recrear_bases.sql`.
+
+**El día que se cree la base de producción (o cualquier base con datos que importen), V1 y V2 se congelan**: Flyway
+detecta si cambian y se niega a continuar. Desde ese momento, todo cambio de esquema va en una migración nueva.
+Ver `docs/pendientes.md` para la lista de cosas que conviene resolver antes de congelar.
 
 ## Diagrama
 
@@ -14,6 +22,7 @@ erDiagram
     especialidades ||--o{ doctores : "tiene"
     pacientes ||--o{ citas : "reserva"
     doctores ||--o{ citas : "atiende"
+    doctores ||--o{ horario_doctor : "horario propio"
     usuarios ||--o{ auditoria : "realiza"
 
     usuarios {
@@ -35,43 +44,68 @@ erDiagram
         enum estado
         tinyint slot_ocupado
     }
+    centro {
+        tinyint id PK "siempre 1"
+        varchar nombre
+        smallint duracion_franja_min
+        int antelacion_minima_min
+        smallint dias_max_anticipacion
+        smallint horas_limite_cancelacion
+        smallint max_citas_pendientes
+        varchar zona_horaria
+    }
+    horario_centro {
+        tinyint dia_semana "1 lunes a 7 domingo"
+        time desde
+        time hasta
+    }
+    dias_cerrados {
+        date fecha PK
+        varchar motivo
+    }
 ```
 
-## Qué cambia respecto a la v1 y qué hallazgo resuelve
+## El horario es un dato del centro, no del código
 
-| Cambio | Hallazgo |
-|---|---|
-| Tabla única `usuarios` con columna `rol`; los perfiles cuelgan de ella | H-01, H-02, H-03 |
-| `intentos_fallidos` y `bloqueado_hasta` para limitar intentos de login | H-07 |
-| `debe_cambiar_password` para contraseñas temporales | H-07 |
-| Citas por id, no por nombre | H-05 |
-| Restricción única por doctor, fecha y hora (y por paciente) que ignora citas canceladas | H-05 |
-| Estados y género como `ENUM`; tipo de sangre, estatura y peso con `CHECK` | H-09 |
-| V3: cédula de 11 dígitos y teléfono de 10 dígitos exigidos también por la base | H-09 |
-| `correo` y `cedula` únicos | H-09 |
-| Tabla `auditoria` | H-11 |
-| Nada se borra: las cuentas se desactivan con `activo = 0` | integridad |
-| Credenciales fuera del código, pool de conexiones, mensajes de error reales | H-06, H-08, H-10 |
+Cada centro médico configura (y el administrador edita desde la aplicación):
+
+| Dato | Dónde | Valor sembrado |
+|---|---|---|
+| Duración de cada cita | `centro.duracion_franja_min` | 30 minutos |
+| Antelación mínima para pedir una cita | `centro.antelacion_minima_min` | 60 minutos |
+| Días máximos de anticipación | `centro.dias_max_anticipacion` | 90 días |
+| Horas límite para que un paciente cancele o mueva su cita | `centro.horas_limite_cancelacion` | 2 horas |
+| Citas pendientes que puede tener un paciente | `centro.max_citas_pendientes` | 3 |
+| Zona horaria (de ella salen "hoy" y "ahora") | `centro.zona_horaria` | America/Santo_Domingo |
+| Horas de atención por día de la semana (varios tramos por día) | `horario_centro` | Lun-Vie 8:00-17:00, Sáb 8:00-12:00 |
+| Días cerrados (feriados, mantenimiento) | `dias_cerrados` | ninguno |
+| Horario propio de un doctor | `horario_doctor` | ninguno (usa el del centro) |
+
+Un doctor sin filas en `horario_doctor` atiende en el horario del centro; con filas, solo atiende esos días y
+horas, siempre dentro del horario del centro. Las franjas se generan desde el inicio de cada tramo, cada
+`duracion_franja_min`, y una cita solo se ofrece si cabe entera antes del fin del tramo. La lógica está en
+`Disponibilidad.java` (función pura, probada con muchos casos de borde).
+
+Los valores sembrados son un punto de partida razonable, no un horario oficial.
+
+## Restricciones importantes
+
+- `usuarios.correo` único (sin distinguir mayúsculas); `cedula` única por tipo de perfil; formatos de cédula (11
+  dígitos) y teléfono (10) exigidos por la base además de por la aplicación.
+- `citas`: único por (doctor, fecha, hora) y por (paciente, fecha, hora) mientras la cita no esté cancelada
+  (`slot_ocupado`). Una cancelada libera la franja.
+- Las cuentas no se borran: se desactivan (`activo = 0`).
+- `centro` tiene una sola fila (`id = 1`).
 
 ## Decisiones que conviene revisar
 
-- **Unidades.** La estatura se guarda en centímetros y el peso en libras (columna `peso_lb`, migración V3).
-- **Cédula obligatoria para pacientes.** Como en la v1, todo paciente necesita cédula de 11 dígitos. Eso deja
-  fuera a menores de edad y extranjeros. Si hay que atenderlos, hay que decidir qué documento aceptar; el
-  cambio sería solo en `Cedula.java` y en una migración nueva.
-- **`edad` en doctores y recepcionistas.** Se conserva porque el formulario original
-  la pedía, pero envejece. Lo más sano sería guardar fecha de nacimiento.
-- **Franjas de cita.** La base solo exige que la hora sea un `TIME`. La regla de
-  franjas de 30 minutos entre 7:00 y 22:00 (las que ofrecía la v1) se aplicará en
-  la capa de servicio en la Etapa 5.
-- **Primer administrador.** No se crea con SQL para no dejar una contraseña conocida
-  en el repositorio. La lógica está en `PrimerArranqueServicio` (Etapa 4); el asistente visual se hace en la Etapa 6.
-- **Datos clínicos en texto plano.** `enfermedades` y `antecedentes` no están
-  cifrados. Su protección (acceso por rol, auditoría) está en la Etapa 4; ver `docs/seguridad.md` para lo que sigue pendiente (H-11).
-
-## Migrar datos de la v1
-
-Solo si tienes datos reales que conservar: `database/legacy/migrar_datos_v1.sql`
-(las instrucciones están al principio del archivo). Conserva los hashes BCrypt,
-no duplica al repetirse y deja un informe de origen frente a destino. Omite, y lo
-cuenta, lo que no se puede migrar con seguridad.
+- **Unidades.** Estatura en centímetros y peso en libras (`peso_lb`).
+- **Cambiar la duración de la franja con citas pendientes** está prohibido, porque las citas no guardan su
+  duración y se podrían solapar. Cambiar el horario, en cambio, no toca las citas ya reservadas.
+- **Cédula obligatoria para pacientes.** Como en la v1, todo paciente necesita cédula de 11 dígitos. Eso deja fuera a
+  menores de edad y extranjeros. Si hay que atenderlos, hay que decidir qué documento aceptar; el cambio es solo
+  `Cedula.java` y el esquema.
+- **`edad` en doctores y recepcionistas.** Se conserva porque el formulario original la pedía, pero envejece; lo más
+  sano sería guardar fecha de nacimiento.
+- **Un día termina a más tardar a las 23:59**, y los tramos no cruzan la medianoche.
+- **Primer administrador.** No se crea con SQL para no dejar una contraseña conocida en el repositorio.

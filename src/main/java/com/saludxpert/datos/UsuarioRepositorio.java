@@ -114,6 +114,14 @@ public final class UsuarioRepositorio {
                 });
     }
 
+    /** Reemplaza el hash sin tocar nada más (por ejemplo, al actualizarlo a parámetros más fuertes). */
+    public void actualizarHash(final long id, final PasswordHash nuevoHash) {
+        jdbc.update("UPDATE usuarios SET password_hash = ? WHERE id = ?", ps -> {
+            ps.setString(1, nuevoHash.valor());
+            ps.setLong(2, id);
+        });
+    }
+
     /** Las cuentas no se borran: se desactivan. */
     public boolean establecerActivo(final long id, final boolean activo) {
         return jdbc.update("UPDATE usuarios SET activo = ? WHERE id = ?", ps -> {

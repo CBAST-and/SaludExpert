@@ -29,7 +29,7 @@ class DatabaseMigrationTest extends AbstractDatabaseTest {
                         "INSERT INTO usuarios (correo, password_hash, rol) VALUES (?, ?, ?)",
                         Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, correo);
-            ps.setString(2, "$2a$12$hashDePruebaHashDePruebaHashDePruebaHashDePruebaHashDeP");
+            ps.setString(2, "$argon2id$v=19$m=65536,t=3,p=1$aaaaaaaaaaaaaaaaaaaaaa$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
             ps.setString(3, rol);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {

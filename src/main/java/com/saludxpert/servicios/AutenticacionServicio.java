@@ -4,6 +4,7 @@ import com.saludxpert.datos.DoctorRepositorio;
 import com.saludxpert.datos.PacienteRepositorio;
 import com.saludxpert.datos.RecepcionistaRepositorio;
 import com.saludxpert.datos.UsuarioRepositorio;
+import com.saludxpert.db.DbException;
 import com.saludxpert.dominio.AccionAuditoria;
 import com.saludxpert.dominio.Correo;
 import com.saludxpert.dominio.Doctor;
@@ -94,6 +95,7 @@ public final class AutenticacionServicio {
 
         final Long perfilId = resolverPerfil(usuario);
         usuarios.registrarAccesoExitoso(usuario.id(), ahora);
+        actualizarHashSiHaceFalta(usuario, password);
         auditoria.registrar(usuario.id(), AccionAuditoria.INICIO_SESION, ENTIDAD, usuario.id(), null);
         return new Sesion(usuario.id(), usuario.correo(), usuario.rol(), perfilId, usuario.debeCambiarPassword(), ahora);
     }
@@ -126,6 +128,20 @@ public final class AutenticacionServicio {
         usuarios.cambiarPassword(usuario.id(), hash, false);
         auditoria.registrar(usuario.id(), AccionAuditoria.CAMBIO_PASSWORD, ENTIDAD, usuario.id(), null);
         return sesion.conDebeCambiarPassword(false);
+    }
+
+    /**
+     * Si el hash se hizo con parámetros más débiles que los actuales, aprovecha que ahora se conoce la
+     * contraseña para reemplazarlo por uno nuevo. Si falla, no interrumpe el inicio de sesión.
+     */
+    private void actualizarHashSiHaceFalta(final Usuario usuario, final String password) {
+        try {
+            if (passwords.necesitaRehash(usuario.passwordHash())) {
+                usuarios.actualizarHash(usuario.id(), passwords.hash(password));
+            }
+        } catch (DbException e) {
+            LOG.warn("No se pudo actualizar el hash de la cuenta {}", usuario.id(), e);
+        }
     }
 
     private Optional<Usuario> buscar(final String correoTexto) {

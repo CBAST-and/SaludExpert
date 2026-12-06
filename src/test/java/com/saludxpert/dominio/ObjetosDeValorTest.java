@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class ObjetosDeValorTest {
 
-    static final String HASH_VALIDO = "$2a$12$" + "a".repeat(53);
+    static final String HASH_VALIDO = "$argon2id$v=19$m=65536,t=3,p=1$" + "a".repeat(22) + "$" + "a".repeat(43);
 
     @Test
     void correoSeNormalizaAMinusculasYSinEspacios() {
@@ -63,14 +63,20 @@ class ObjetosDeValorTest {
         assertThrows(ValidacionException.class, () -> new PasswordHash("miContraseña123"));
         assertThrows(ValidacionException.class, () -> new PasswordHash("1234"));
         assertThrows(ValidacionException.class, () -> new PasswordHash(null));
-        assertThrows(ValidacionException.class, () -> new PasswordHash("$2a$12$corto"));
+        assertThrows(ValidacionException.class, () -> new PasswordHash("$argon2id$v=19$m=65536,t=3,p=1$corto$corto"));
     }
 
     @Test
-    void passwordHashSoloAceptaLaRevisionQueLaBibliotecaSabeVerificar() {
-        assertThrows(ValidacionException.class, () -> new PasswordHash("$2b$12$" + "a".repeat(53)));
-        assertThrows(ValidacionException.class, () -> new PasswordHash("$2y$12$" + "a".repeat(53)));
-        new PasswordHash("$2a$04$" + "a".repeat(53));
+    void passwordHashSoloAceptaArgon2idEnSuVersionActual() {
+        final String sal = "a".repeat(22);
+        final String hash = "a".repeat(43);
+        assertThrows(ValidacionException.class, () -> new PasswordHash("$2a$12$" + "a".repeat(53)));
+        assertThrows(ValidacionException.class, () -> new PasswordHash("$argon2i$v=19$m=65536,t=3,p=1$" + sal + "$" + hash));
+        assertThrows(ValidacionException.class, () -> new PasswordHash("$argon2d$v=19$m=65536,t=3,p=1$" + sal + "$" + hash));
+        assertThrows(ValidacionException.class, () -> new PasswordHash("$argon2id$v=16$m=65536,t=3,p=1$" + sal + "$" + hash));
+        assertThrows(ValidacionException.class, () -> new PasswordHash("$argon2id$v=19$m=65536,t=3$" + sal + "$" + hash));
+        new PasswordHash("$argon2id$v=19$m=65536,t=3,p=1$" + sal + "$" + hash);
+        new PasswordHash("$argon2id$v=19$m=64,t=1,p=1$" + sal + "$" + hash);
     }
 
     @Test
@@ -85,7 +91,7 @@ class ObjetosDeValorTest {
         final Usuario usuario = new Usuario(1, Correo.de("a@x.com"), new PasswordHash(HASH_VALIDO), Rol.PACIENTE,
                 true, false, 0, null, null, LocalDateTime.now());
         assertFalse(usuario.toString().contains(HASH_VALIDO));
-        assertFalse(usuario.toString().contains("$2a$"));
+        assertFalse(usuario.toString().contains("$argon2id$"));
     }
 
     @Test

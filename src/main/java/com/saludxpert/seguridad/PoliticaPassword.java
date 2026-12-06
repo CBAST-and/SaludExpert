@@ -2,7 +2,6 @@ package com.saludxpert.seguridad;
 
 import com.saludxpert.dominio.Correo;
 import com.saludxpert.dominio.ValidacionException;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Set;
 
@@ -13,8 +12,8 @@ import java.util.Set;
 public final class PoliticaPassword {
 
     public static final int LONGITUD_MINIMA = 10;
-    /** Límite de BCrypt: lo que pase de 72 bytes se ignoraría sin avisar. */
-    public static final int BYTES_MAXIMOS = 72;
+    /** Tope razonable: Argon2 no tiene el límite de 72 bytes de BCrypt, pero una clave enorme solo sirve para abusar. */
+    public static final int LONGITUD_MAXIMA = 128;
 
     private static final Set<String> COMUNES = Set.of(
             "1234567890", "contraseña1", "contrasena1", "contraseña123", "contrasena123", "password123",
@@ -33,8 +32,8 @@ public final class PoliticaPassword {
         if (password.codePointCount(0, password.length()) < LONGITUD_MINIMA) {
             throw new ValidacionException("La contraseña debe tener al menos " + LONGITUD_MINIMA + " caracteres.");
         }
-        if (password.getBytes(StandardCharsets.UTF_8).length > BYTES_MAXIMOS) {
-            throw new ValidacionException("La contraseña es demasiado larga (máximo " + BYTES_MAXIMOS + " bytes).");
+        if (password.codePointCount(0, password.length()) > LONGITUD_MAXIMA) {
+            throw new ValidacionException("La contraseña es demasiado larga (máximo " + LONGITUD_MAXIMA + " caracteres).");
         }
         if (password.chars().noneMatch(Character::isLetter) || password.chars().noneMatch(Character::isDigit)) {
             throw new ValidacionException("La contraseña debe combinar letras y números.");
