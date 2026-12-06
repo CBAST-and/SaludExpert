@@ -130,9 +130,9 @@ class RegistroServicioTest extends AbstractDatabaseTest {
         ctx.registrarPaciente("ana@correo.com", ContextoDePrueba.CLAVE);
         final Sesion paciente = ctx.autenticacion.iniciarSesion("ana@correo.com", ContextoDePrueba.CLAVE);
         final CuentaCreada<Doctor> d = ctx.registrarDoctorConCuenta(admin, "luis@doctor.saludxpert.com");
-        final Sesion doctor = ctx.autenticacion.iniciarSesion("luis@doctor.saludxpert.com", d.passwordTemporal());
+        final Sesion doctor = ctx.activar("luis@doctor.saludxpert.com", d.passwordTemporal());
         final CuentaCreada<Recepcionista> r = ctx.registrarRecepcionista(admin, "rita@recepcionista.saludxpert.com");
-        final Sesion recepcion = ctx.autenticacion.iniciarSesion("rita@recepcionista.saludxpert.com", r.passwordTemporal());
+        final Sesion recepcion = ctx.activar("rita@recepcionista.saludxpert.com", r.passwordTemporal());
         final long antes = cuentas();
         final long especialidad = ctx.especialidades.listar().get(0).id();
 

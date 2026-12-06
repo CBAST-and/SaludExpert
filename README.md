@@ -13,7 +13,8 @@ JavaFX y una arquitectura por capas, manteniendo el diseño original.
 | 2. Base de datos, migraciones y configuración | Completada |
 | 3. Dominio y capa de datos | Completada |
 | 4. Seguridad, sesión y permisos | Completada |
-| 5 a 9 | Pendientes |
+| 5. Citas y horario del centro configurable | Completada |
+| 6 a 9 | Pendientes |
 
 Las pantallas funcionales llegan en etapas posteriores. Hoy la aplicación abre una
 ventana de arranque con el tema y los logos originales.
@@ -25,13 +26,16 @@ ventana de arranque con el tema y los logos originales.
 
 ## Base de datos
 
-Necesitas MySQL 8.x (recomendado 8.4 LTS) o MariaDB 10.5 o superior.
+Necesitas MySQL 8.x (recomendado 8.4 LTS) o MariaDB 10.5 o superior. Para crear (o recrear desde cero) las bases de
+desarrollo y de pruebas hay un script: edita la contraseña dentro de `database/dev/recrear_bases.sql` y ejecútalo.
 
-```sql
-CREATE DATABASE saludxpert CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'saludxpert'@'localhost' IDENTIFIED BY 'una-contraseña-segura';
-GRANT ALL PRIVILEGES ON saludxpert.* TO 'saludxpert'@'localhost';
+```bash
+mysql -u root -p < database/dev/recrear_bases.sql
 ```
+
+Las tablas y los datos iniciales (especialidades, configuración y horario del centro) se crean solos al arrancar la
+aplicación. Mientras el esquema siga cambiando, no hay que migrar nada: se vuelve a ejecutar el script y listo
+(ver `docs/esquema.md`).
 
 Copia `config/application.example.properties` como
 `config/application.local.properties` y pon tu contraseña. Ese archivo no se sube
@@ -45,7 +49,7 @@ Para crear o actualizar las tablas sin abrir la interfaz:
 mvn compile exec:java@migrate
 ```
 
-El esquema y las decisiones de diseño están en `docs/esquema.md`; la seguridad, en `docs/seguridad.md`.
+El esquema y las decisiones de diseño están en `docs/esquema.md`; la seguridad, en `docs/seguridad.md`; lo que queda por hacer, en `docs/pendientes.md`.
 
 ## Pruebas
 
@@ -89,7 +93,7 @@ src/main/resources/com/saludxpert/
     images/ icons/                recursos originales
 src/main/resources/db/migration/ migraciones Flyway del esquema nuevo
 config/                           ejemplo de configuración local
-database/legacy/                  esquema de la v1 y script opcional de migración de datos
+database/dev/                     script para recrear las bases de desarrollo y de pruebas
 docs/                             línea base de diseño y mapeo de recursos
 ```
 

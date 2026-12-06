@@ -21,7 +21,7 @@
         <mysql.version>9.1.0</mysql.version>
         <slf4j.version>2.0.13</slf4j.version>
         <logback.version>1.5.6</logback.version>
-        <jbcrypt.version>0.4</jbcrypt.version>
+        <bouncycastle.version>1.78.1</bouncycastle.version>
         <main.class>com.saludxpert.App</main.class>
     </properties>
 
@@ -60,11 +60,11 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Contraseñas (la misma biblioteca de la v1, así los hashes antiguos siguen valiendo) -->
+        <!-- Contraseñas: Argon2id (Bouncy Castle, implementación solo en Java, sin bibliotecas nativas) -->
         <dependency>
-            <groupId>org.mindrot</groupId>
-            <artifactId>jbcrypt</artifactId>
-            <version>${jbcrypt.version}</version>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>${bouncycastle.version}</version>
         </dependency>
 
         <!-- Logs -->

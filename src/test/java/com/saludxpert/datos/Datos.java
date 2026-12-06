@@ -17,7 +17,7 @@ import java.time.LocalDate;
 /** Datos de ejemplo para las pruebas. */
 public final class Datos {
 
-    public static final PasswordHash HASH = new PasswordHash("$2a$12$" + "a".repeat(53));
+    public static final PasswordHash HASH = new PasswordHash("$argon2id$v=19$m=65536,t=3,p=1$" + "a".repeat(22) + "$" + "a".repeat(43));
 
     private Datos() {
     }

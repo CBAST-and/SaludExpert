@@ -106,6 +106,51 @@ public final class CitaRepositorio {
                 }, rs -> 1).isEmpty();
     }
 
+    /** ¿El paciente ya tiene otra cita activa a esa hora? {@code excluirCitaId} permite ignorar la cita que se está moviendo (0 si no hay). */
+    public boolean franjaOcupadaPorPaciente(final long pacienteId, final LocalDate fecha, final LocalTime hora,
+            final long excluirCitaId) {
+        return !jdbc.query("SELECT 1 FROM citas WHERE paciente_id = ? AND fecha = ? AND hora = ? "
+                + "AND estado <> 'CANCELADA' AND id <> ?", ps -> {
+                    ps.setLong(1, pacienteId);
+                    ps.setObject(2, fecha);
+                    ps.setObject(3, hora);
+                    ps.setLong(4, excluirCitaId);
+                }, rs -> 1).isEmpty();
+    }
+
+    /** Citas pendientes de un paciente desde una fecha (inclusive). */
+    public long contarPendientesDePaciente(final long pacienteId, final LocalDate desde) {
+        return jdbc.queryOne("SELECT COUNT(*) AS n FROM citas WHERE paciente_id = ? AND estado = 'PENDIENTE' "
+                + "AND fecha >= ?", ps -> {
+                    ps.setLong(1, pacienteId);
+                    ps.setObject(2, desde);
+                }, rs -> rs.getLong("n")).orElse(0L);
+    }
+
+    /** Citas pendientes o en curso desde una fecha (inclusive), de todo el centro. */
+    public long contarActivasDesde(final LocalDate desde) {
+        return jdbc.queryOne("SELECT COUNT(*) AS n FROM citas WHERE estado IN ('PENDIENTE', 'EN_CURSO') AND fecha >= ?",
+                ps -> ps.setObject(1, desde), rs -> rs.getLong("n")).orElse(0L);
+    }
+
+    /**
+     * Cambia el estado solo si la cita sigue en el estado esperado. Así, si otra persona la cambió
+     * mientras tanto (por ejemplo, el doctor la inició mientras el paciente la cancelaba), no se pisa.
+     *
+     * @return true si se cambió
+     */
+    public boolean cambiarEstado(final long id, final EstadoCita desde, final EstadoCita hasta,
+            final String motivoCancelacion) {
+        final String motivo = hasta == EstadoCita.CANCELADA && motivoCancelacion != null
+                && !motivoCancelacion.isBlank() ? motivoCancelacion.trim() : null;
+        return jdbc.update("UPDATE citas SET estado = ?, motivo_cancelacion = ? WHERE id = ? AND estado = ?", ps -> {
+            ps.setString(1, hasta.name());
+            Params.setString(ps, 2, motivo);
+            ps.setLong(3, id);
+            ps.setString(4, desde.name());
+        }) > 0;
+    }
+
     /**
      * ¿El doctor tiene alguna cita no cancelada con ese paciente? Es la condición para
      * que el doctor pueda ver la ficha clínica del paciente.

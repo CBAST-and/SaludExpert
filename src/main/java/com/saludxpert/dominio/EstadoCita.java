@@ -21,4 +21,16 @@ public enum EstadoCita {
     public boolean ocupaFranja() {
         return this != CANCELADA;
     }
+
+    /**
+     * Cambios de estado permitidos: pendiente pasa a en curso o a cancelada, y en curso pasa a
+     * finalizada. Finalizada y cancelada son definitivas.
+     */
+    public boolean puedePasarA(final EstadoCita destino) {
+        return switch (this) {
+            case PENDIENTE -> destino == EN_CURSO || destino == CANCELADA;
+            case EN_CURSO -> destino == FINALIZADA;
+            case FINALIZADA, CANCELADA -> false;
+        };
+    }
 }

@@ -112,6 +112,33 @@ class AutenticacionServicioTest extends AbstractDatabaseTest {
                 () -> ctx.autenticacion.iniciarSesion("huerfana@correo.com", ContextoDePrueba.CLAVE));
     }
 
+    @Test
+    void unHashConParametrosAntiguosSeActualizaAlIniciarSesion() {
+        final Paciente p = ctx.registrarPaciente("ana@correo.com", ContextoDePrueba.CLAVE);
+        final var antiguo = new com.saludxpert.seguridad.PasswordService(new com.saludxpert.seguridad.ParametrosArgon2(32, 1, 1))
+                .hash(ContextoDePrueba.CLAVE);
+        ctx.usuarios.actualizarHash(p.usuarioId(), antiguo);
+        assertTrue(ctx.passwords.necesitaRehash(usuario("ana@correo.com").passwordHash()));
+
+        assertEquals(Rol.PACIENTE, ctx.autenticacion.iniciarSesion("ana@correo.com", ContextoDePrueba.CLAVE).rol());
+
+        final var nuevo = usuario("ana@correo.com").passwordHash();
+        assertFalse(ctx.passwords.necesitaRehash(nuevo));
+        assertTrue(nuevo.valor().contains("m=64,t=1,p=1"));
+        assertTrue(ctx.passwords.verificar(ContextoDePrueba.CLAVE, nuevo));
+        assertEquals(Rol.PACIENTE, ctx.autenticacion.iniciarSesion("ana@correo.com", ContextoDePrueba.CLAVE).rol());
+    }
+
+    @Test
+    void unaContrasenaIncorrectaNoActualizaElHash() {
+        final Paciente p = ctx.registrarPaciente("ana@correo.com", ContextoDePrueba.CLAVE);
+        final var antiguo = new com.saludxpert.seguridad.PasswordService(new com.saludxpert.seguridad.ParametrosArgon2(32, 1, 1))
+                .hash(ContextoDePrueba.CLAVE);
+        ctx.usuarios.actualizarHash(p.usuarioId(), antiguo);
+        fallar("ana@correo.com", 1);
+        assertEquals(antiguo.valor(), usuario("ana@correo.com").passwordHash().valor());
+    }
+
     // ----------------------------------------------------------------------- bloqueo
 
     @Test
