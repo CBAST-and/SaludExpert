@@ -14,6 +14,7 @@ JavaFX y una arquitectura por capas, manteniendo el diseño original.
 | 3. Dominio y capa de datos | Completada |
 | 4. Seguridad, sesión y permisos | Completada |
 | 5. Citas y horario del centro configurable | Completada |
+| 5b. Servicios de apoyo (directorio, búsqueda, personal, perfil) | Completada |
 | 6 a 9 | Pendientes |
 
 Las pantallas funcionales llegan en etapas posteriores. Hoy la aplicación abre una

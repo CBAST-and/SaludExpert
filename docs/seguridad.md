@@ -58,14 +58,21 @@ Una sola tabla, en `Autorizacion.java`. Se aplica el mínimo privilegio:
 | | Paciente | Doctor | Recepción | Administrador |
 |---|---|---|---|---|
 | Agendar, reprogramar y cancelar sus citas | sí | | | |
-| Ver su agenda y atender citas (iniciar y finalizar) | | sí | | |
+| Ver su agenda, atender citas (iniciar y finalizar) y cancelar las suyas, con motivo | | sí | | |
 | Ver todas las citas; agendar, reprogramar y cancelar las de otros | | | sí | |
-| Ver datos básicos de pacientes | | | sí | no |
+| Buscar pacientes y ver sus datos básicos | | | sí | no |
 | Ver la ficha clínica | solo la suya | solo de pacientes con cita no cancelada | no | no |
 | Configurar el centro, el horario, los días cerrados y el horario de cada doctor | | | | sí |
 | Gestionar doctores, recepcionistas, especialidades y cuentas | | | | sí |
 | Ver la auditoría | | | | sí |
+| Ver el directorio de especialidades y doctores (solo nombre y especialidad) | sí | sí | sí | sí |
+| Editar su propio perfil | contacto y salud | teléfono | teléfono | no tiene perfil |
 | Cambiar su propia contraseña | sí | sí | sí | sí |
+
+**Mínima exposición de datos.** El directorio que ve cualquiera solo trae nombre y especialidad (`DoctorPublico`), nunca
+cédula, teléfono, edad ni correo; solo el administrador ve los datos completos del personal. La búsqueda de pacientes
+exige al menos 2 caracteres, devuelve como máximo 50 resultados y solo datos básicos. A un doctor desactivado no se le
+muestra en el directorio ni se le pueden agendar citas.
 
 Las pantallas no deciden permisos: cada servicio recibe la `Sesion` y verifica con `sesion.exigir(permiso)`.
 Un paciente que pide una cita ajena o inexistente recibe el mismo error; un doctor sin cita con el paciente, también.
@@ -74,7 +81,8 @@ Un paciente que pide una cita ajena o inexistente recibe el mismo error; un doct
 
 Queda registrado: inicios de sesión (correctos y fallidos), cambios de contraseña, altas y bajas de cuentas, creación
 del primer administrador, **cada consulta de una ficha clínica por un doctor**, cada cita agendada, cancelada o
-reprogramada, y los cambios de configuración, horario y días cerrados. Es un registro de solo agregar. El detalle nunca
+reprogramada, los cambios de configuración, horario, días cerrados, especialidades y datos del personal, y cuando alguien
+edita su perfil (se anota que hubo un cambio, nunca los valores). Es un registro de solo agregar. El detalle nunca
 incluye contraseñas ni datos de salud. Las consultas clínicas se auditan en modo obligatorio: si falla el registro, no
 se entrega el dato.
 
@@ -100,6 +108,10 @@ Ordenados de mayor a menor importancia. Ninguno quita funcionalidad; se atacan c
   que encadenar hashes o enviarlo a un almacenamiento aparte. También falta definir retención y rotación.
 
 **Mejoras de endurecimiento**
+- **Auditar las búsquedas de pacientes.** Hoy no se registran (devuelven solo datos básicos, con texto mínimo y tope de 50
+  resultados). Si se quiere saber quién consultó a quién, es una línea más en `PacienteServicio.buscar`.
+- **Cuentas de paciente desactivadas:** recepción todavía puede agendarles citas. Hoy no importa (no hay forma de desactivar
+  pacientes desde la interfaz), pero hay que decidirlo si se agrega.
 - **Doble factor (TOTP)** para administradores y doctores.
 - **Cierre de sesión por inactividad.** Es de interfaz, Etapa 6.
 - **Secreto de la base de datos en un archivo de texto** del usuario. Se puede pasar a un almacén del sistema
@@ -123,5 +135,5 @@ Ordenados de mayor a menor importancia. Ninguno quita funcionalidad; se atacan c
 - **Primer arranque con dos instancias a la vez:** podrían crearse dos administradores. Poco probable y sin riesgo real.
 - **Correos de rol:** un paciente puede registrarse con `algo@doctor.saludxpert.com`. No da ningún privilegio; si se quiere
   evitar la confusión se puede bloquear esos dominios.
-- **Los doctores no pueden cancelar citas**: lo hace recepción. Si se quiere, es un permiso nuevo.
+- **Un doctor cancela solo sus propias citas** y debe dar el motivo; no tiene el plazo que sí tiene el paciente.
 - **Cédula obligatoria para pacientes** (ver `docs/esquema.md`).

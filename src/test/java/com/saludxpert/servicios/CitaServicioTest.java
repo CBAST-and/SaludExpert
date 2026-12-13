@@ -367,7 +367,8 @@ class CitaServicioTest extends AbstractDatabaseTest {
         final String inexistente = assertThrows(AccesoDenegadoException.class,
                 () -> ctx.citaServicio.cancelar(sesionBeto, 999_999, "x")).getMessage();
         assertEquals(ajena, inexistente);
-        assertThrows(AccesoDenegadoException.class, () -> ctx.citaServicio.cancelar(sesionLuis, deAna.id(), "x"));
+        // La cita es de Luis: otro doctor (Marta) no puede cancelarla, y el administrador tampoco.
+        assertThrows(AccesoDenegadoException.class, () -> ctx.citaServicio.cancelar(sesionMarta, deAna.id(), "x"));
         assertThrows(AccesoDenegadoException.class, () -> ctx.citaServicio.cancelar(admin, deAna.id(), "x"));
         assertEquals(EstadoCita.PENDIENTE, porId(deAna).estado());
     }
@@ -522,5 +523,62 @@ class CitaServicioTest extends AbstractDatabaseTest {
         cambiarConfiguracion(30, 60, 2, "UTC");
         assertTrue(mensaje(() -> agendarAna(luis, LUNES, "08:00")).contains("fechas pasadas"));
         assertEquals(EstadoCita.PENDIENTE, agendarAna(luis, MARTES, "09:00").estado());
+    }
+
+    // ------------------------------------------------------------------------ el doctor cancela
+
+    @Test
+    void elDoctorCancelaSusCitasConMotivoYEnCualquierMomento() {
+        final Cita cercana = recepcionAgenda(ana, luis, LUNES, "08:30"); // faltan 1 h 30 min: el paciente ya no podría
+        assertTrue(mensaje(() -> ctx.citaServicio.cancelar(sesionLuis, cercana.id(), "  ")).contains("motivo"));
+        assertEquals(EstadoCita.PENDIENTE, porId(cercana).estado());
+
+        ctx.citaServicio.cancelar(sesionLuis, cercana.id(), "Urgencia en el hospital");
+        assertEquals(EstadoCita.CANCELADA, porId(cercana).estado());
+        assertEquals("Urgencia en el hospital", porId(cercana).motivoCancelacion());
+        assertTrue(ctx.auditoriaRepo.listarPorEntidad("citas", cercana.id()).stream().anyMatch(
+                l -> l.accion() == AccionAuditoria.CANCELAR_CITA && "por el doctor".equals(l.detalle())
+                        && l.usuarioId() == sesionLuis.usuarioId()));
+        assertTrue(ctx.citaServicio.franjasDisponibles(sesionBeto, luis.id(), LUNES).contains(LocalTime.of(8, 30)));
+    }
+
+    @Test
+    void unDoctorSoloCancelaSusCitasYSoloLasPendientes() {
+        final Cita deLuis = agendarAna(luis, MARTES, "10:00");
+        assertThrows(AccesoDenegadoException.class, () -> ctx.citaServicio.cancelar(sesionMarta, deLuis.id(), "x"));
+        assertThrows(AccesoDenegadoException.class, () -> ctx.citaServicio.cancelar(sesionMarta, 999_999, "x"));
+        assertEquals(EstadoCita.PENDIENTE, porId(deLuis).estado());
+
+        final Cita hoy = recepcionAgenda(beto, luis, LUNES, "09:00");
+        ctx.citaServicio.iniciarAtencion(sesionLuis, hoy.id());
+        assertTrue(mensaje(() -> ctx.citaServicio.cancelar(sesionLuis, hoy.id(), "x")).contains("en curso"));
+    }
+
+    // -------------------------------------------------------------------- doctor desactivado
+
+    @Test
+    void aUnDoctorDesactivadoYaNoSeLeAgendanCitasPeroLasExistentesSeConservan() {
+        final Cita existente = agendarAna(luis, MARTES, "10:00");
+        final int sinAtender = ctx.cuentas.desactivar(admin, luis.usuarioId());
+        assertEquals(1, sinAtender);
+
+        assertEquals("El doctor no está disponible.", mensaje(() ->
+                ctx.citaServicio.franjasDisponibles(sesionAna, luis.id(), MARTES)));
+        assertEquals("El doctor no está disponible.", mensaje(() -> agendarBeto(luis, MARTES, "11:00")));
+        assertEquals("El doctor no está disponible.", mensaje(() -> recepcionAgenda(beto, luis, MARTES, "11:00")));
+        assertEquals("El doctor no está disponible.", mensaje(() ->
+                ctx.citaServicio.reprogramar(sesionAna, existente.id(), MIERCOLES, LocalTime.of(10, 0))));
+
+        assertEquals(EstadoCita.PENDIENTE, porId(existente).estado(), "La cita ya reservada no se toca");
+        ctx.citaServicio.cancelar(sesionAna, existente.id(), null);
+        assertEquals(EstadoCita.PENDIENTE, agendarBeto(marta, MARTES, "11:00").estado(), "Los demás doctores siguen igual");
+    }
+
+    @Test
+    void alReactivarAUnDoctorVuelveAPoderRecibirCitas() {
+        ctx.cuentas.desactivar(admin, luis.usuarioId());
+        assertEquals("El doctor no está disponible.", mensaje(() -> agendarAna(luis, MARTES, "10:00")));
+        ctx.cuentas.reactivar(admin, luis.usuarioId());
+        assertEquals(EstadoCita.PENDIENTE, agendarAna(luis, MARTES, "10:00").estado());
     }
 }

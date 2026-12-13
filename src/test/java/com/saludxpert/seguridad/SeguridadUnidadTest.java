@@ -209,6 +209,28 @@ class SeguridadUnidadTest {
     }
 
     @Test
+    void losPermisosDeDirectorioPerfilYCancelacionDelDoctorVanALosRolesCorrectos() {
+        assertTrue(Autorizacion.puede(Rol.DOCTOR, Permiso.CANCELAR_CITA_COMO_DOCTOR));
+        for (final Rol rol : new Rol[] {Rol.PACIENTE, Rol.RECEPCIONISTA, Rol.ADMIN}) {
+            assertFalse(Autorizacion.puede(rol, Permiso.CANCELAR_CITA_COMO_DOCTOR), rol + " no cancela como doctor");
+        }
+        for (final Rol rol : new Rol[] {Rol.PACIENTE, Rol.DOCTOR, Rol.RECEPCIONISTA}) {
+            assertTrue(Autorizacion.puede(rol, Permiso.EDITAR_PERFIL_PROPIO), rol + " edita su perfil");
+        }
+        assertFalse(Autorizacion.puede(Rol.ADMIN, Permiso.EDITAR_PERFIL_PROPIO), "El administrador no tiene perfil");
+        for (final Rol rol : new Rol[] {Rol.PACIENTE, Rol.DOCTOR, Rol.ADMIN}) {
+            assertFalse(Autorizacion.puede(rol, Permiso.BUSCAR_PACIENTES), rol + " no busca pacientes");
+        }
+        assertTrue(Autorizacion.puede(Rol.RECEPCIONISTA, Permiso.BUSCAR_PACIENTES));
+        for (final Rol rol : new Rol[] {Rol.PACIENTE, Rol.DOCTOR, Rol.RECEPCIONISTA}) {
+            assertFalse(Autorizacion.puede(rol, Permiso.GESTIONAR_ESPECIALIDADES));
+            assertFalse(Autorizacion.puede(rol, Permiso.GESTIONAR_DOCTORES));
+            assertFalse(Autorizacion.puede(rol, Permiso.GESTIONAR_RECEPCIONISTAS));
+        }
+        assertTrue(Autorizacion.puede(Rol.ADMIN, Permiso.GESTIONAR_ESPECIALIDADES));
+    }
+
+    @Test
     void elAdministradorNoVeDatosDePacientesNiAgendaCitas() {
         for (final Permiso p : new Permiso[] {Permiso.VER_FICHA_PROPIA, Permiso.VER_FICHA_BASICA_PACIENTES,
                 Permiso.VER_FICHA_CLINICA_DE_SUS_PACIENTES, Permiso.AGENDAR_CITA_PROPIA,

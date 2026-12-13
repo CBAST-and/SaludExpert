@@ -10,6 +10,19 @@
     -sx-accent:         #CC33FF;   /* RGB(204,51,255), botones de registro del administrador */
     -sx-status:         #632F88;   /* RGB(99,47,136), etiqueta de estado de cita (doctor) */
 
+    /* Degradado de las pantallas de marca (de izquierda a derecha), tomado de fondo.png */
+    -sx-gradient-start: #5479EB;
+    -sx-gradient-end:   #CA6CE6;
+
+    /* Estados de botones y enlaces (valores del original) */
+    -sx-primary-hover:  #0066CC;   /* RGB(0,102,204) */
+    -sx-link:           #FF80FF;   /* RGB(255,128,255) */
+    -sx-link-hover:     #FF33FF;   /* RGB(255,51,255) */
+    -sx-link-pressed:   #990099;   /* RGB(153,0,153) */
+    -sx-danger:         #FF3366;   /* RGB(255,51,102), botón de salir al pasar el mouse */
+    -sx-success:        #1E8E3E;
+    -sx-ink-soft:       #999999;   /* RGB(153,153,153), texto de apoyo */
+
     /* Superficies */
     -sx-surface:        #FFFFFF;
     -sx-surface-alt:    #F2F2F2;   /* fondos de paneles */

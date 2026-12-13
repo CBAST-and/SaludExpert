@@ -18,8 +18,6 @@ public record NuevoDoctor(
         Objects.requireNonNull(cedula, "cedula");
         Objects.requireNonNull(telefono, "telefono");
         Objects.requireNonNull(genero, "genero");
-        if (edad != null && (edad < 18 || edad > 120)) {
-            throw new ValidacionException("La edad debe estar entre 18 y 120 años.");
-        }
+        edad = ValidacionesPersonal.edad(edad);
     }
 }

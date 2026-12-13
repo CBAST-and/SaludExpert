@@ -42,4 +42,24 @@ public final class EspecialidadRepositorio {
         });
         return buscarPorId(id).orElseThrow(() -> new IllegalStateException("La especialidad recién creada no se encuentra."));
     }
+
+    /**
+     * @return true si la especialidad existe
+     * @throws com.saludxpert.db.ClaveDuplicadaException si otra especialidad ya tiene ese nombre
+     */
+    public boolean actualizar(final long id, final String nombre, final String descripcion) {
+        return jdbc.update("UPDATE especialidades SET nombre = ?, descripcion = ? WHERE id = ?", ps -> {
+            ps.setString(1, nombre.trim());
+            Params.setString(ps, 2, descripcion == null || descripcion.isBlank() ? null : descripcion.trim());
+            ps.setLong(3, id);
+        }) > 0;
+    }
+
+    /**
+     * @return true si existía
+     * @throws com.saludxpert.db.DbException si algún doctor todavía usa la especialidad
+     */
+    public boolean eliminar(final long id) {
+        return jdbc.update("DELETE FROM especialidades WHERE id = ?", ps -> ps.setLong(1, id)) > 0;
+    }
 }

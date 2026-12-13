@@ -9,6 +9,7 @@ public enum Permiso {
     REPROGRAMAR_CITA_PROPIA,
     VER_FICHA_PROPIA,
     // Doctor
+    CANCELAR_CITA_COMO_DOCTOR,
     VER_AGENDA_PROPIA,
     ATENDER_CITAS,
     VER_FICHA_CLINICA_DE_SUS_PACIENTES,
@@ -26,6 +27,8 @@ public enum Permiso {
     GESTIONAR_HORARIOS,
     GESTIONAR_CUENTAS,
     VER_AUDITORIA,
+    // Todos los roles con perfil
+    EDITAR_PERFIL_PROPIO,
     // Todos
     CAMBIAR_PROPIA_PASSWORD
 }

@@ -12,6 +12,8 @@ public record Recepcionista(
         Telefono telefono,
         Genero genero,
         Integer edad,
+        Correo correo,
+        boolean activo,
         LocalDateTime registradoEn) {
 
     public String nombreCompleto() {

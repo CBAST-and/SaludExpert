@@ -3,6 +3,7 @@ package com.saludxpert.datos;
 import com.saludxpert.db.Jdbc;
 import com.saludxpert.db.Params;
 import com.saludxpert.db.RowMapper;
+import com.saludxpert.dominio.CambiosPerfilPaciente;
 import com.saludxpert.dominio.Cedula;
 import com.saludxpert.dominio.Genero;
 import com.saludxpert.dominio.NuevoPaciente;
@@ -62,6 +63,47 @@ public final class PacienteRepositorio {
 
     public List<Paciente> listar() {
         return jdbc.query(SELECT + " ORDER BY apellido, nombre", com.saludxpert.db.StatementBinder.NONE, MAPPER);
+    }
+
+    /**
+     * Busca pacientes para recepción. Si el texto parece una cédula (solo dígitos, espacios y guiones, con al menos
+     * 3 dígitos) busca por cédula parcial; si no, por nombre completo. No distingue mayúsculas ni acentos y % o _
+     * no funcionan como comodines.
+     */
+    public List<Paciente> buscar(final String texto, final int limite) {
+        final String limpio = texto == null ? "" : texto.trim();
+        final String digitos = limpio.replaceAll("[^0-9]", "");
+        final boolean pareceCedula = !limpio.isEmpty() && limpio.matches("[0-9\\s-]+") && digitos.length() >= 3;
+        final String donde = pareceCedula ? "cedula" : "CONCAT(nombre, ' ', apellido)";
+        final String patron = Busqueda.contiene(pareceCedula ? digitos : limpio);
+        return jdbc.query(SELECT + " WHERE " + donde + " LIKE ? ESCAPE '" + Busqueda.ESCAPE
+                + "' ORDER BY apellido, nombre LIMIT ?", ps -> {
+                    ps.setString(1, patron);
+                    ps.setInt(2, limite);
+                }, MAPPER);
+    }
+
+    /** @return true si el paciente existe */
+    public boolean actualizarPerfil(final long id, final CambiosPerfilPaciente c) {
+        return jdbc.update("UPDATE pacientes SET telefono = ?, estatura_cm = ?, peso_lb = ?, tipo_sangre = ?, "
+                + "nombre_seguro = ?, direccion = ?, enfermedades = ?, antecedentes = ? WHERE id = ?", ps -> {
+                    ps.setString(1, c.telefono().valor());
+                    Params.setInteger(ps, 2, c.estaturaCm());
+                    Params.setDecimal(ps, 3, c.pesoLb());
+                    Params.setString(ps, 4, c.tipoSangre() == null ? null : c.tipoSangre().etiqueta());
+                    Params.setString(ps, 5, c.nombreSeguro());
+                    Params.setString(ps, 6, c.direccion());
+                    Params.setString(ps, 7, c.enfermedades());
+                    Params.setString(ps, 8, c.antecedentes());
+                    ps.setLong(9, id);
+                }) > 0;
+    }
+
+    public boolean actualizarTelefono(final long id, final Telefono telefono) {
+        return jdbc.update("UPDATE pacientes SET telefono = ? WHERE id = ?", ps -> {
+            ps.setString(1, telefono.valor());
+            ps.setLong(2, id);
+        }) > 0;
     }
 
     /**

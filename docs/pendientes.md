@@ -24,14 +24,15 @@ decidir estas cosas, porque después cada cambio será una migración nueva:
 
 ## Funcionalidad que aún no existe
 
-Servicios que la interfaz (Etapa 6) va a necesitar y que todavía no hay. Se hacen justo antes o al inicio de la Etapa 6:
+Los servicios de apoyo que la interfaz necesita ya están hechos (directorio de doctores y especialidades, búsqueda de
+pacientes, gestión de especialidades, listado y edición del personal, edición del perfil propio y cancelación por el
+doctor). Quedan estos huecos menores, a decidir cuando se necesiten:
 
-- **Directorio de doctores y especialidades** para que un paciente elija con quién agendar (lectura para cualquier sesión).
-- **Búsqueda de pacientes** para recepción (el permiso `BUSCAR_PACIENTES` ya existe, falta el servicio).
-- **Gestión de especialidades** por el administrador (el permiso ya existe, falta el servicio).
-- **Listado y búsqueda de personal** (doctores y recepcionistas) para el administrador.
-- **Editar el perfil propio** (teléfono, dirección, datos clínicos del paciente).
-- **Que un doctor cancele sus propias citas** (hoy solo recepción).
+- **Corregir los datos de identidad de un paciente** (nombre mal escrito, fecha de nacimiento): hoy el paciente solo edita su
+  contacto y sus datos de salud. Lo natural es que lo corrija recepción, con auditoría.
+- **Desactivar y reactivar pacientes** (hoy el administrador solo gestiona la cuenta del personal desde `CuentasServicio`;
+  el servicio ya sirve para pacientes, falta decidir qué pasa con sus citas pendientes).
+- **Listado de pacientes paginado** para casos en que recepción necesite recorrerlos sin buscar por nombre.
 
 Ideas para después, de mayor a menor valor percibido:
 

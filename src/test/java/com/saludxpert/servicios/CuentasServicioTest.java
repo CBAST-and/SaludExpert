@@ -118,4 +118,29 @@ class CuentasServicioTest extends AbstractDatabaseTest {
         assertTrue(usuario("luis@doctor.saludxpert.com").activo());
         assertEquals(p.usuarioId(), paciente.usuarioId());
     }
+
+    @Test
+    void desactivarUnDoctorAvisaCuantasCitasPendientesQuedanSinAtender() {
+        final Doctor luis = ctx.registrarDoctor(admin, "luis@doctor.saludxpert.com");
+        final Paciente ana = ctx.registrarPaciente("ana@correo.com", ContextoDePrueba.CLAVE);
+        final java.time.LocalDate hoy = java.time.LocalDate.of(2027, 1, 10);
+        ctx.citas.insertar(new com.saludxpert.dominio.NuevaCita(ana.id(), luis.id(), hoy.plusDays(2), java.time.LocalTime.of(9, 0), "A"));
+        ctx.citas.insertar(new com.saludxpert.dominio.NuevaCita(ana.id(), luis.id(), hoy.plusDays(3), java.time.LocalTime.of(9, 0), "B"));
+        ctx.citas.insertar(new com.saludxpert.dominio.NuevaCita(ana.id(), luis.id(), hoy.minusDays(5), java.time.LocalTime.of(9, 0), "ya pasó"));
+        final var cancelada = ctx.citas.insertar(new com.saludxpert.dominio.NuevaCita(ana.id(), luis.id(), hoy.plusDays(4), java.time.LocalTime.of(9, 0), "C"));
+        ctx.citas.cambiarEstado(cancelada.id(), com.saludxpert.dominio.EstadoCita.PENDIENTE, com.saludxpert.dominio.EstadoCita.CANCELADA, "x");
+
+        assertEquals(2, ctx.cuentas.desactivar(admin, luis.usuarioId()));
+        assertFalse(usuario("luis@doctor.saludxpert.com").activo());
+    }
+
+    @Test
+    void desactivarCualquierOtraCuentaDevuelveCero() {
+        final Doctor sinCitas = ctx.registrarDoctor(admin, "marta@doctor.saludxpert.com");
+        final Paciente ana = ctx.registrarPaciente("ana@correo.com", ContextoDePrueba.CLAVE);
+        final var rita = ctx.registrarRecepcionista(admin, "rita@recepcionista.saludxpert.com");
+        assertEquals(0, ctx.cuentas.desactivar(admin, sinCitas.usuarioId()));
+        assertEquals(0, ctx.cuentas.desactivar(admin, ana.usuarioId()));
+        assertEquals(0, ctx.cuentas.desactivar(admin, rita.cuenta().id()));
+    }
 }

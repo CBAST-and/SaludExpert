@@ -1,5 +1,8 @@
 package com.saludxpert.servicios;
 
+import com.saludxpert.datos.CentroRepositorio;
+import com.saludxpert.datos.CitaRepositorio;
+import com.saludxpert.datos.DoctorRepositorio;
 import com.saludxpert.datos.UsuarioRepositorio;
 import com.saludxpert.dominio.AccionAuditoria;
 import com.saludxpert.dominio.PasswordHash;
@@ -10,6 +13,9 @@ import com.saludxpert.seguridad.GeneradorPassword;
 import com.saludxpert.seguridad.PasswordService;
 import com.saludxpert.seguridad.Permiso;
 import com.saludxpert.seguridad.Sesion;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * Administración de cuentas. Las cuentas no se borran: se desactivan, así el historial de
@@ -22,15 +28,30 @@ public final class CuentasServicio {
     private final UsuarioRepositorio usuarios;
     private final PasswordService passwords;
     private final AuditoriaServicio auditoria;
+    private final DoctorRepositorio doctores;
+    private final CitaRepositorio citas;
+    private final CentroRepositorio centro;
+    private final Clock reloj;
 
     public CuentasServicio(final UsuarioRepositorio usuarios, final PasswordService passwords,
-            final AuditoriaServicio auditoria) {
+            final AuditoriaServicio auditoria, final DoctorRepositorio doctores, final CitaRepositorio citas,
+            final CentroRepositorio centro, final Clock reloj) {
         this.usuarios = usuarios;
         this.passwords = passwords;
         this.auditoria = auditoria;
+        this.doctores = doctores;
+        this.citas = citas;
+        this.centro = centro;
+        this.reloj = reloj;
     }
 
-    public void desactivar(final Sesion admin, final long usuarioId) {
+    /**
+     * Desactiva una cuenta: la persona deja de poder iniciar sesión (y, si es doctor, de recibir citas).
+     *
+     * @return si es un doctor, cuántas citas pendientes o en curso tenía de hoy en adelante, que habrá que
+     *         reprogramar o cancelar; 0 en cualquier otro caso
+     */
+    public int desactivar(final Sesion admin, final long usuarioId) {
         admin.exigir(Permiso.GESTIONAR_CUENTAS);
         if (usuarioId == admin.usuarioId()) {
             throw new ValidacionException("No puedes desactivar tu propia cuenta.");
@@ -41,6 +62,7 @@ public final class CuentasServicio {
         }
         usuarios.establecerActivo(usuarioId, false);
         auditoria.registrar(admin.usuarioId(), AccionAuditoria.DESACTIVAR_CUENTA, ENTIDAD, usuarioId, null);
+        return citasSinAtender(objetivo);
     }
 
     public void reactivar(final Sesion admin, final long usuarioId) {
@@ -67,6 +89,16 @@ public final class CuentasServicio {
         usuarios.cambiarPassword(usuarioId, hash, true);
         auditoria.registrar(admin.usuarioId(), AccionAuditoria.RESTABLECER_PASSWORD, ENTIDAD, usuarioId, null);
         return temporal;
+    }
+
+    private int citasSinAtender(final Usuario objetivo) {
+        if (objetivo.rol() != Rol.DOCTOR) {
+            return 0;
+        }
+        final LocalDate hoy = LocalDateTime.ofInstant(reloj.instant(), centro.obtenerConfiguracion().zonaHoraria())
+                .toLocalDate();
+        return doctores.buscarPorUsuarioId(objetivo.id())
+                .map(d -> (int) citas.contarActivasDeDoctorDesde(d.id(), hoy)).orElse(0);
     }
 
     private Usuario existente(final long usuarioId) {

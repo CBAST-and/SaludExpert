@@ -49,6 +49,11 @@ final class ContextoDePrueba {
     final FichaPacienteServicio fichas;
     final HorarioServicio horarios;
     final CitaServicio citaServicio;
+    final DirectorioServicio directorio;
+    final PacienteServicio pacienteServicio;
+    final EspecialidadServicio especialidadServicio;
+    final PersonalServicio personal;
+    final PerfilServicio perfil;
 
     private int contador;
 
@@ -68,11 +73,16 @@ final class ContextoDePrueba {
                 PoliticaBloqueo.POR_DEFECTO, auditoria, reloj);
         registro = new RegistroServicio(jdbc, usuarios, pacientes, doctores, recepcionistas, especialidades,
                 passwords, auditoria);
-        cuentas = new CuentasServicio(usuarios, passwords, auditoria);
+        cuentas = new CuentasServicio(usuarios, passwords, auditoria, doctores, citas, centroRepo, reloj);
         primerArranque = new PrimerArranqueServicio(jdbc, usuarios, passwords, auditoria);
         fichas = new FichaPacienteServicio(pacientes, citas, auditoria);
         horarios = new HorarioServicio(centroRepo, horarioDoctorRepo, doctores, citas, auditoria, reloj);
         citaServicio = new CitaServicio(centroRepo, horarioDoctorRepo, doctores, pacientes, citas, auditoria, reloj);
+        directorio = new DirectorioServicio(especialidades, doctores);
+        pacienteServicio = new PacienteServicio(pacientes);
+        especialidadServicio = new EspecialidadServicio(especialidades, doctores, auditoria);
+        personal = new PersonalServicio(doctores, recepcionistas, especialidades, auditoria);
+        perfil = new PerfilServicio(pacientes, doctores, recepcionistas, auditoria);
     }
 
     /** Crea el primer administrador e inicia su sesión. */

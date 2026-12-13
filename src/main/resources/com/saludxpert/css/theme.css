@@ -1,25 +1,288 @@
-/* Estilos base. Solo referencian tokens definidos en tokens.css. */
+/* Estilos base de SaludXpert. Solo usan los tokens definidos en tokens.css. */
+
 .root {
-    -fx-font-family: "Roboto";
+    -fx-font-family: "Roboto", "Segoe UI", "Arial";
     -fx-font-size: 14px;
     -fx-text-fill: -sx-ink;
 }
 
-.sx-splash {
+/* ---------------------------------------------------------------- superficies */
+
+.sx-degradado {
+    -fx-background-color: linear-gradient(to right, -sx-gradient-start, -sx-gradient-end);
+}
+
+.sx-panel-blanco {
     -fx-background-color: -sx-surface;
 }
 
-.sx-title {
-    -fx-font-size: 48px;
+.sx-tarjeta {
+    -fx-background-color: -sx-surface;
+    -fx-background-radius: 14;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 24, 0.1, 0, 6);
+}
+
+/* ---------------------------------------------------------------------- textos */
+
+.sx-logo-texto {
+    -fx-font-family: "Segoe UI Emoji", "Roboto", "Arial";
+    -fx-font-size: 55px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.sx-logo-gigante {
+    -fx-font-family: "Segoe UI Emoji", "Roboto", "Arial";
+    -fx-font-size: 100px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.sx-eslogan {
+    -fx-font-style: italic;
+    -fx-font-size: 15px;
+    -fx-text-fill: white;
+}
+
+.sx-eslogan-grande {
+    -fx-font-style: italic;
+    -fx-font-size: 21px;
+    -fx-text-fill: white;
+}
+
+.sx-lema-grande {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+    -fx-wrap-text: true;
+}
+
+.sx-lema {
+    -fx-font-size: 18px;
+    -fx-text-fill: white;
+    -fx-wrap-text: true;
+}
+
+.sx-titulo-formulario {
+    -fx-font-size: 32px;
     -fx-font-weight: bold;
     -fx-text-fill: -sx-primary;
 }
 
-.sx-tagline {
-    -fx-font-size: 18px;
+.sx-subtitulo {
+    -fx-font-size: 14px;
     -fx-text-fill: -sx-muted;
+    -fx-wrap-text: true;
 }
 
-.sx-narrow {
-    -fx-font-family: "Arial Narrow";
+.sx-ayuda {
+    -fx-font-size: 12px;
+    -fx-text-fill: -sx-ink-soft;
+    -fx-wrap-text: true;
+}
+
+.sx-error {
+    -fx-font-size: 13px;
+    -fx-text-fill: -sx-danger;
+    -fx-wrap-text: true;
+}
+
+.sx-aviso {
+    -fx-font-size: 13px;
+    -fx-text-fill: -sx-success;
+    -fx-wrap-text: true;
+}
+
+.sx-texto-blanco {
+    -fx-text-fill: white;
+}
+
+/* --------------------------------------------------------------------- campos */
+
+.sx-campo-contenedor {
+    -fx-border-color: transparent transparent -sx-border transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-padding: 2 0 2 0;
+}
+
+.sx-campo-contenedor:focus-within {
+    -fx-border-color: transparent transparent -sx-primary transparent;
+}
+
+.sx-campo {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-font-size: 14px;
+    -fx-text-fill: -sx-ink;
+    -fx-prompt-text-fill: -sx-ink-soft;
+    -fx-padding: 6 4 6 4;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.sx-campo .content {
+    -fx-background-color: transparent;
+}
+
+.sx-selector {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent transparent -sx-border transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-font-size: 14px;
+    -fx-padding: 2 0 2 0;
+}
+
+.sx-selector:focused {
+    -fx-border-color: transparent transparent -sx-primary transparent;
+}
+
+.sx-selector > .list-cell,
+.sx-selector > .text-field {
+    -fx-background-color: transparent;
+    -fx-text-fill: -sx-ink;
+    -fx-prompt-text-fill: -sx-ink-soft;
+}
+
+.sx-selector > .arrow-button,
+.sx-selector > .arrow-button:hover {
+    -fx-background-color: transparent;
+}
+
+.sx-scroll,
+.sx-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+}
+
+/* --------------------------------------------------------------------- botones */
+
+.sx-boton-primario {
+    -fx-background-color: -sx-primary;
+    -fx-background-radius: 6;
+    -fx-text-fill: white;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 20 10 20;
+    -fx-cursor: hand;
+}
+
+.sx-boton-primario:hover {
+    -fx-background-color: -sx-primary-hover;
+}
+
+.sx-boton-primario:disabled {
+    -fx-opacity: 0.6;
+}
+
+.sx-boton-secundario {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-border-color: -sx-primary;
+    -fx-border-radius: 6;
+    -fx-border-width: 2;
+    -fx-text-fill: -sx-primary;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 18 8 18;
+    -fx-cursor: hand;
+}
+
+.sx-boton-secundario:hover {
+    -fx-background-color: -sx-surface-alt;
+}
+
+.sx-boton-blanco {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-border-color: white;
+    -fx-border-radius: 6;
+    -fx-border-width: 1.5;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 14 6 14;
+    -fx-cursor: hand;
+}
+
+.sx-boton-blanco:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.2);
+}
+
+.sx-enlace {
+    -fx-background-color: transparent;
+    -fx-text-fill: -sx-link;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.sx-enlace:hover {
+    -fx-text-fill: -sx-link-hover;
+}
+
+.sx-enlace:pressed {
+    -fx-text-fill: -sx-link-pressed;
+}
+
+.sx-cerrar {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 4 6 4 6;
+    -fx-cursor: hand;
+}
+
+.sx-cerrar:hover {
+    -fx-background-color: -sx-danger;
+}
+
+.sx-ojo {
+    -fx-background-color: transparent;
+    -fx-padding: 4;
+    -fx-cursor: hand;
+}
+
+/* ------------------------------------------------------------------- progreso */
+
+.sx-progreso > .track {
+    -fx-background-color: rgba(255, 255, 255, 0.35);
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+}
+
+.sx-progreso > .bar {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+    -fx-padding: 5;
+}
+
+/* -------------------------------------------------------------------- cabecera */
+
+.sx-cabecera {
+    -fx-background-color: -sx-primary;
+}
+
+.sx-cabecera-titulo {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.sx-cabecera-usuario {
+    -fx-font-size: 14px;
+    -fx-text-fill: white;
+}
+
+.sx-fondo-aplicacion {
+    -fx-background-color: -sx-surface-alt;
+}
+
+.sx-bienvenida {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sx-ink;
 }

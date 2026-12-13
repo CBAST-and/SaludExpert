@@ -11,6 +11,7 @@ import com.saludxpert.dominio.Cita;
 import com.saludxpert.dominio.CitaDetalle;
 import com.saludxpert.dominio.ConfiguracionCentro;
 import com.saludxpert.dominio.DiaCerrado;
+import com.saludxpert.dominio.Doctor;
 import com.saludxpert.dominio.Disponibilidad;
 import com.saludxpert.dominio.EstadoCita;
 import com.saludxpert.dominio.NuevaCita;
@@ -143,18 +144,20 @@ public final class CitaServicio {
 
     /**
      * Cancela una cita pendiente. Un paciente solo puede cancelar las suyas y hasta cierto número de horas
-     * antes; recepción puede cancelar cualquiera en cualquier momento, pero debe indicar el motivo.
+     * antes; un doctor, las suyas; recepción, cualquiera. Doctores y recepción pueden hacerlo en cualquier
+     * momento, pero deben indicar el motivo.
      */
     public void cancelar(final Sesion sesion, final long citaId, final String motivo) {
         final boolean esPersonal = sesion.puede(Permiso.CANCELAR_CUALQUIER_CITA);
-        if (!esPersonal) {
+        final boolean esDoctor = !esPersonal && sesion.puede(Permiso.CANCELAR_CITA_COMO_DOCTOR);
+        if (!esPersonal && !esDoctor) {
             sesion.exigir(Permiso.CANCELAR_CITA_PROPIA);
         }
         final ConfiguracionCentro cfg = centro.obtenerConfiguracion();
-        final Cita cita = citaAccesible(sesion, citaId, esPersonal);
+        final Cita cita = esDoctor ? citaDelDoctor(sesion, citaId) : citaAccesible(sesion, citaId, esPersonal);
         exigirTransicion(cita, EstadoCita.CANCELADA, "cancelar");
         final String motivoFinal;
-        if (esPersonal) {
+        if (esPersonal || esDoctor) {
             if (motivo == null || motivo.isBlank()) {
                 throw new ValidacionException("Indica el motivo de la cancelación.");
             }
@@ -167,7 +170,7 @@ public final class CitaServicio {
             throw new ValidacionException("La cita cambió de estado mientras tanto. Actualiza la lista.");
         }
         auditoria.registrar(sesion.usuarioId(), AccionAuditoria.CANCELAR_CITA, ENTIDAD, cita.id(),
-                esPersonal ? "por el personal" : "por el paciente");
+                esPersonal ? "por el personal" : esDoctor ? "por el doctor" : "por el paciente");
     }
 
     // ------------------------------------------------------------------------------ reprogramar
@@ -193,6 +196,7 @@ public final class CitaServicio {
         if (cita.fecha().equals(nuevaFecha) && cita.hora().equals(nuevaHora)) {
             throw new ValidacionException("La cita ya está en esa fecha y hora.");
         }
+        exigirDoctor(cita.doctorId());
         validarFranja(cfg, cita.doctorId(), nuevaFecha, nuevaHora);
         if (citas.franjaOcupadaPorPaciente(cita.pacienteId(), nuevaFecha, nuevaHora, cita.id())) {
             throw new ValidacionException("El paciente ya tiene otra cita a esa hora.");
@@ -239,9 +243,12 @@ public final class CitaServicio {
 
     // ------------------------------------------------------------------------------- utilidades
 
+    /** El doctor debe existir y tener la cuenta activa: a un doctor desactivado no se le agendan citas. */
     private void exigirDoctor(final long doctorId) {
-        if (doctores.buscarPorId(doctorId).isEmpty()) {
-            throw new ValidacionException("El doctor no existe.");
+        final Doctor doctor = doctores.buscarPorId(doctorId)
+                .orElseThrow(() -> new ValidacionException("El doctor no existe."));
+        if (!doctor.activo()) {
+            throw new ValidacionException("El doctor no está disponible.");
         }
     }
 

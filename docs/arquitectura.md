@@ -1,4 +1,4 @@
-# Arquitectura (hasta la Etapa 5)
+# Arquitectura (hasta la Etapa 5b)
 
 ```
 com.saludxpert
@@ -28,6 +28,24 @@ Nunca tocará SQL, `java.sql` ni los repositorios.
 - **Los errores no se ocultan.** Un valor repetido lanza `ClaveDuplicadaException`; cualquier otro fallo
   de base de datos lanza `DbException`. Nunca se devuelve "éxito" cuando algo falló.
 - **Las cuentas no se borran, se desactivan** (`UsuarioRepositorio.establecerActivo`).
+
+## Servicios disponibles para la interfaz
+
+| Servicio | Para qué | Quién puede |
+|---|---|---|
+| `AutenticacionServicio` | Iniciar sesión, cambiar contraseña | todos |
+| `RegistroServicio` | Autorregistro de pacientes; alta de doctores y recepcionistas | público / administrador |
+| `PrimerArranqueServicio` | Crear el primer administrador | solo si no hay ninguno |
+| `CuentasServicio` | Desactivar, reactivar y restablecer contraseñas | administrador |
+| `HorarioServicio` | Configuración del centro, horario, días cerrados, horario de doctores | consultar: todos; editar: administrador |
+| `CitaServicio` | Disponibilidad, agendar, cancelar, reprogramar, atender | según rol |
+| `DirectorioServicio` | Especialidades y doctores para elegir al agendar | todos |
+| `PacienteServicio` | Buscar pacientes | recepción |
+| `FichaPacienteServicio` | Ver la ficha de un paciente | paciente (la suya), doctor (con cita), recepción (básica) |
+| `PerfilServicio` | Editar el perfil propio | paciente, doctor, recepción |
+| `EspecialidadServicio` | Crear, editar y eliminar especialidades | administrador |
+| `PersonalServicio` | Listar, buscar y editar al personal | administrador |
+| `AuditoriaServicio` | Ver la auditoría | administrador |
 
 ## Cómo se usa
 
@@ -93,4 +111,9 @@ try {
 | Alta de doctor y recepcionista en `AdminDAO` | `RegistroServicio` (con contraseña temporal) y `CuentasServicio` |
 | Horas de cita escritas en el código ("7:00AM" ... "10:00PM") | `HorarioServicio` y `Disponibilidad` (el horario es un dato del centro) |
 | Lógica de citas dentro de las pantallas | `CitaServicio` |
+| Listas de doctores y especialidades cargadas directamente desde las pantallas | `DirectorioServicio` (solo datos públicos y doctores activos) |
+| Búsqueda de pacientes sin controles | `PacienteServicio` (recepción, texto mínimo, tope de resultados) |
+| Altas, bajas y cambios de especialidades en `AdminDAO` | `EspecialidadServicio` |
+| Edición de doctores y recepcionistas en `AdminDAO` | `PersonalServicio` |
+| Cada pantalla editando su propio perfil | `PerfilServicio` |
 | `Modelo.Paciente`, `Citas`... | `dominio.Paciente`, `Cita`... |

@@ -69,7 +69,7 @@ public final class FichaPacienteServicio {
 
     private FichaPaciente verBasica(final Sesion sesion, final long pacienteId) {
         sesion.exigir(Permiso.VER_FICHA_BASICA_PACIENTES);
-        return new FichaPaciente(basicos(existente(pacienteId)), null);
+        return new FichaPaciente(DatosBasicos.de(existente(pacienteId)), null);
     }
 
     private Paciente existente(final long pacienteId) {
@@ -77,12 +77,8 @@ public final class FichaPacienteServicio {
     }
 
     private static FichaPaciente completa(final Paciente p) {
-        return new FichaPaciente(basicos(p),
+        return new FichaPaciente(DatosBasicos.de(p),
                 new DatosClinicos(p.estaturaCm(), p.pesoLb(), p.tipoSangre(), p.enfermedades(), p.antecedentes()));
     }
 
-    private static DatosBasicos basicos(final Paciente p) {
-        return new DatosBasicos(p.id(), p.nombre(), p.apellido(), p.cedula(), p.telefono(), p.genero(),
-                p.fechaNacimiento(), p.nombreSeguro(), p.direccion());
-    }
 }

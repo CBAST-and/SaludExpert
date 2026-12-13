@@ -127,6 +127,15 @@ public final class CitaRepositorio {
                 }, rs -> rs.getLong("n")).orElse(0L);
     }
 
+    /** Citas pendientes o en curso de un doctor desde una fecha (inclusive). */
+    public long contarActivasDeDoctorDesde(final long doctorId, final LocalDate desde) {
+        return jdbc.queryOne("SELECT COUNT(*) AS n FROM citas WHERE doctor_id = ? AND estado IN ('PENDIENTE', 'EN_CURSO') "
+                + "AND fecha >= ?", ps -> {
+                    ps.setLong(1, doctorId);
+                    ps.setObject(2, desde);
+                }, rs -> rs.getLong("n")).orElse(0L);
+    }
+
     /** Citas pendientes o en curso desde una fecha (inclusive), de todo el centro. */
     public long contarActivasDesde(final LocalDate desde) {
         return jdbc.queryOne("SELECT COUNT(*) AS n FROM citas WHERE estado IN ('PENDIENTE', 'EN_CURSO') AND fecha >= ?",
