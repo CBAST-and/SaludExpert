@@ -11,7 +11,7 @@ Documento de traspaso. Fecha de corte: 13 de diciembre de 2026. Léelo antes de 
 
 ## 2. Resumen en una línea
 
-Capa de datos, seguridad, reglas de negocio y servicios: **terminadas y probadas**. Interfaz (Etapa 6): **un primer avance escrito y compilado, sin verificar visualmente y sin entregar**, más la pantalla de registro de pacientes (escrita después, todavía sin compilar ni ejecutar).
+Capa de datos, seguridad, reglas de negocio y servicios: **terminadas y probadas**. Interfaz (Etapa 6): **un primer avance escrito y compilado, sin verificar visualmente y sin entregar**, más la pantalla de registro de pacientes y el paso 2 del asistente de primer arranque (configurar el centro), escritos después y todavía sin compilar ni ejecutar.
 
 | Etapa | Contenido | Estado |
 |---|---|---|
@@ -28,7 +28,7 @@ Capa de datos, seguridad, reglas de negocio y servicios: **terminadas y probadas
 
 ## 3. Arquitectura y módulos
 
-Paquete raíz `com.saludxpert` (108 clases de producción; ver en la sección 8 el aviso sobre la copia local). Las dependencias van siempre hacia abajo: la interfaz solo conoce `servicios`; los servicios, `dominio`, `datos` y `seguridad`; solo `datos` y `db` conocen SQL.
+Paquete raíz `com.saludxpert` (110 clases de producción; ver en la sección 8 el aviso sobre la copia local). Las dependencias van siempre hacia abajo: la interfaz solo conoce `servicios`; los servicios, `dominio`, `datos` y `seguridad`; solo `datos` y `db` conocen SQL.
 
 | Paquete | Qué hace | Clases clave |
 |---|---|---|
@@ -39,8 +39,8 @@ Paquete raíz `com.saludxpert` (108 clases de producción; ver en la sección 8 
 | `seguridad` | Argon2id, política de contraseñas, matriz de permisos, sesión | `PasswordService`, `PoliticaPassword`, `Autorizacion`, `Permiso`, `Sesion` |
 | `servicios` | Casos de uso; cada uno recibe la `Sesion` y verifica el permiso | ver tabla de abajo |
 | `ui` | Raíz de composición, arranque, navegación | `Servicios`, `Arranque`, `Navegador` |
-| `ui.vm` | Lógica de pantallas, sin controles (se prueba sola) | `LoginViewModel`, `PrimerArranqueViewModel`, `CambioPasswordViewModel`, `RegistroViewModel`, `Resultado` |
-| `ui.vistas` | Pantallas JavaFX construidas en código | `VistaCarga`, `VistaLogin`, `VistaRegistro`, `VistaPrimerArranque`, `VistaCambioPassword`, `VistaPanelPrincipal`, `VistaError`, `Componentes` |
+| `ui.vm` | Lógica de pantallas, sin controles (se prueba sola) | `LoginViewModel`, `PrimerArranqueViewModel`, `CambioPasswordViewModel`, `RegistroViewModel`, `ConfiguracionCentroViewModel`, `Resultado` |
+| `ui.vistas` | Pantallas JavaFX construidas en código | `VistaCarga`, `VistaLogin`, `VistaRegistro`, `VistaPrimerArranque`, `VistaConfiguracionCentro`, `VistaCambioPassword`, `VistaPanelPrincipal`, `VistaError`, `Componentes` |
 
 Servicios disponibles (`com.saludxpert.servicios`):
 
@@ -73,7 +73,7 @@ Decisiones de diseño que no se deben deshacer sin hablarlo:
 
 ## 4. Qué quedó terminado y cómo se comprobó
 
-- 310 pruebas escritas (196 necesitan base de datos y 114 no). El último recorrido **completo** fue de 295 pruebas (todas las anteriores a la interfaz): 295 correctas, contra MariaDB. Las 9 primeras pruebas de la interfaz (`ViewModelsTest`) pasan por separado; las 6 nuevas del registro (`elRegistro...`) están escritas pero **no se han ejecutado**, y no se ha repetido el recorrido completo.
+- 316 pruebas escritas (196 necesitan base de datos y 120 no). El último recorrido **completo** fue de 295 pruebas (todas las anteriores a la interfaz): 295 correctas, contra MariaDB. Las 9 primeras pruebas de la interfaz (`ViewModelsTest`) pasan por separado; las 6 del registro (`elRegistro...`) y las 6 de la configuración del centro (`laConfiguracionDelCentro...`, `guardarElCentro...`, `elSelectorDeZonasHorarias...`) están escritas pero **no se han ejecutado**, y no se ha repetido el recorrido completo.
 - Además de pasar, se verificó que las pruebas **detectan errores**: se introdujeron a propósito unos 60 errores (permisos, bloqueo de cuentas, horarios, reglas de citas, hashes, transacciones, búsquedas) y cada uno hizo fallar al menos una prueba.
 - Argon2id se comprobó contra un vector de referencia oficial del proyecto Argon2 (prueba permanente `coincideConElVectorDeReferenciaDeArgon2id`).
 - Defectos de la v1 cerrados: H-01 a H-07 y H-09 a H-11 (parcial H-11: ver `docs/seguridad.md`). Detalle por hallazgo en `docs/seguridad.md`.
@@ -84,9 +84,11 @@ Decisiones de diseño que no se deben deshacer sin hablarlo:
 
 **Escrito, sin compilar ni ejecutar (13 de diciembre de 2026):** pantalla de **registro de pacientes** (`VistaRegistro` + `RegistroViewModel`), conectada al enlace "Regístrate" de `VistaLogin` mediante `Navegador.mostrarRegistro`. Pide correo, contraseña y confirmación, nombre, apellido, cédula, teléfono, género y fecha de nacimiento, y ofrece como opcionales estatura (cm), peso (libras), tipo de sangre, seguro, dirección, enfermedades y antecedentes. El `ViewModel` solo convierte lo escrito en tipos del dominio (las reglas siguen en `dominio` y en `RegistroServicio`). Al crear la cuenta vuelve al login con el aviso "Cuenta creada. Ahora inicia sesión.". Cambios de apoyo: `Componentes.campoSinIcono`, `FormularioDeEntrada` (el formulario ocupa el alto disponible), estilos `sx-selector`, `sx-scroll` y `.sx-campo .content` en `theme.css`, y la captura `8-registro` en `CapturaDePantallas`. Se asumió la misma ventana de 860x670 del login (el original medía 410x670, ver `docs/design-baseline.md`), con los campos en un área con desplazamiento.
 
+**Escrito, sin compilar ni ejecutar (13 de diciembre de 2026, segundo avance del día):** paso 2 del asistente de primer arranque, **configurar el centro** (`VistaConfiguracionCentro` + `ConfiguracionCentroViewModel`). Al crear el administrador, `Navegador` inicia su sesión con las credenciales recién escritas (sin pedirlas otra vez), lee la configuración y el horario sembrados en `V2` y muestra el formulario: nombre, zona horaria (selector Región/Ciudad), duración de la franja, antelación mínima, días máximos de anticipación, horas límite de cancelación, citas pendientes por paciente y un tramo de atención por día (casilla y `HH:mm`). "Guardar y continuar" llama a `HorarioServicio.establecerHorarioCentro` y luego a `actualizarConfiguracion` (dos llamadas, no una transacción: si la segunda falla, el horario ya quedó y reintentar es seguro); "Omitir por ahora" deja lo sembrado. En ambos casos pasa al panel principal con esa sesión; si algo falla al preparar el paso 2, vuelve al inicio de sesión como antes. Los días con más de un tramo conservan los tramos adicionales al guardar (el formulario edita solo el primero). El `ViewModel` solo convierte texto en tipos del dominio; las reglas siguen en `ConfiguracionCentro`, `TramoHorario` y `HorarioServicio`. Cambios de apoyo: el paso 1 ahora dice "Paso 1 de 2" y `CapturaDePantallas` suma la captura `9-configuracion-centro`.
+
 **No verificado todavía:**
-- No se ha ejecutado `CapturaDePantallas` (dibuja cada pantalla en un PNG): no se ha mirado cómo se ve nada, y esto incluye el registro (el aspecto de `ComboBox`, `DatePicker` y `TextArea` con los estilos nuevos es una suposición).
-- No se ha recorrido el flujo completo (arranque, primer administrador, login, cambio de contraseña, panel) contra una base.
+- No se ha ejecutado `CapturaDePantallas` (dibuja cada pantalla en un PNG): no se ha mirado cómo se ve nada, y esto incluye el registro (el aspecto de `ComboBox`, `DatePicker` y `TextArea` con los estilos nuevos es una suposición) y la configuración del centro (`CheckBox`, el selector de zonas y siete filas de horario en unos 320 px de ancho también son una suposición).
+- No se ha recorrido el flujo completo (arranque, primer administrador, configuración del centro, login, cambio de contraseña, panel) contra una base. En particular, el inicio de sesión automático tras crear el administrador solo existe en código.
 - Se asumió que la ventana de login mide 860x670 (dos paneles de 430); no se confirmó contra el original. Roboto no está empaquetada (se usa la del sistema).
 
 ## 6. Qué falta, exactamente (en orden)

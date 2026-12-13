@@ -31,8 +31,8 @@ public final class VistaPrimerArranque extends FormularioDeEntrada {
         confirmacion.campo().textProperty().bindBidirectional(vm.confirmacion());
 
         final Label titulo = etiqueta("Primer arranque", "sx-titulo-formulario");
-        final Label subtitulo = etiqueta("Crea la cuenta del administrador. Con ella configurarás el centro médico y "
-                + "darás de alta al personal.", "sx-subtitulo");
+        final Label subtitulo = etiqueta("Paso 1 de 2. Crea la cuenta del administrador. Con ella configurarás el centro "
+                + "médico y darás de alta al personal.", "sx-subtitulo");
         final Label requisitos = etiqueta("Contraseña: " + PrimerArranqueViewModel.REQUISITOS_PASSWORD, "sx-ayuda");
 
         crear.setOnAction(e -> intentar());

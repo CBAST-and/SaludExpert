@@ -2,19 +2,24 @@ package com.saludxpert.ui;
 
 import com.saludxpert.config.ConfigException;
 import com.saludxpert.db.DbException;
+import com.saludxpert.dominio.ConfiguracionCentro;
+import com.saludxpert.dominio.TramoHorario;
 import com.saludxpert.seguridad.Sesion;
 import com.saludxpert.ui.vistas.PanelMarca;
 import com.saludxpert.ui.vistas.VistaCambioPassword;
 import com.saludxpert.ui.vistas.VistaCarga;
+import com.saludxpert.ui.vistas.VistaConfiguracionCentro;
 import com.saludxpert.ui.vistas.VistaError;
 import com.saludxpert.ui.vistas.VistaLogin;
 import com.saludxpert.ui.vistas.VistaPanelPrincipal;
 import com.saludxpert.ui.vistas.VistaPrimerArranque;
 import com.saludxpert.ui.vistas.VistaRegistro;
 import com.saludxpert.ui.vm.CambioPasswordViewModel;
+import com.saludxpert.ui.vm.ConfiguracionCentroViewModel;
 import com.saludxpert.ui.vm.LoginViewModel;
 import com.saludxpert.ui.vm.PrimerArranqueViewModel;
 import com.saludxpert.ui.vm.RegistroViewModel;
+import java.util.List;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
@@ -29,14 +34,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Decide qué pantalla se muestra y cuándo: carga, error, primer arranque, inicio de sesión, registro, cambio de
- * contraseña y panel principal. Cada pantalla vive en su propia ventana; al pasar a la siguiente se cierra la anterior.
+ * Decide qué pantalla se muestra y cuándo: carga, error, primer arranque (administrador y configuración del centro),
+ * inicio de sesión, registro, cambio de contraseña y panel principal. Cada pantalla vive en su propia ventana; al
+ * pasar a la siguiente se cierra la anterior.
  */
 public final class Navegador {
 
     private static final Logger LOG = LoggerFactory.getLogger(Navegador.class);
     private static final double ANCHO_PRINCIPAL = 1350;
     private static final double ALTO_PRINCIPAL = 785;
+
+    /** Lo que el paso 2 del asistente necesita: la sesión del administrador recién creado y lo que hay configurado. */
+    private record PreparacionCentro(Sesion sesion, ConfiguracionCentro configuracion, List<TramoHorario> horario) {
+    }
 
     private Servicios servicios;
     private Stage actual;
@@ -90,7 +100,35 @@ public final class Navegador {
     private void mostrarPrimerArranque() {
         final PrimerArranqueViewModel vm = new PrimerArranqueViewModel(servicios.primerArranque::crearPrimerAdministrador);
         final VistaPrimerArranque vista = new VistaPrimerArranque(vm,
-                () -> mostrarLogin("Administrador creado. Ahora inicia sesión."), this::salir);
+                () -> prepararConfiguracionDelCentro(vm.correo().get().trim(), vm.password().get()), this::salir);
+        mostrar(ventanaSinBordes(vista, PanelMarca.ANCHO * 2, PanelMarca.ALTO));
+    }
+
+    /**
+     * Paso 2 del asistente: con las credenciales del administrador recién creado inicia su sesión (sin hacerle escribir
+     * todo otra vez) y lee la configuración actual del centro. Si algo falla, el administrador ya existe: se vuelve al
+     * inicio de sesión como antes.
+     */
+    private void prepararConfiguracionDelCentro(final String correo, final String password) {
+        Tareas.enSegundoPlano(() -> {
+            final Sesion sesion = servicios.autenticacion.iniciarSesion(correo, password);
+            return new PreparacionCentro(sesion, servicios.horarios.configuracion(sesion),
+                    servicios.horarios.horarioCentro(sesion));
+        }, this::mostrarConfiguracionDelCentro, causa -> {
+            LOG.warn("No se pudo preparar la configuración del centro", causa);
+            mostrarLogin("Administrador creado. Ahora inicia sesión.");
+        });
+    }
+
+    private void mostrarConfiguracionDelCentro(final PreparacionCentro preparacion) {
+        final Sesion sesion = preparacion.sesion();
+        final ConfiguracionCentroViewModel vm = new ConfiguracionCentroViewModel(preparacion.configuracion(),
+                preparacion.horario(), (configuracion, horario) -> {
+                    servicios.horarios.establecerHorarioCentro(sesion, horario);
+                    servicios.horarios.actualizarConfiguracion(sesion, configuracion);
+                });
+        final VistaConfiguracionCentro vista = new VistaConfiguracionCentro(vm,
+                () -> sesionIniciada(sesion), this::salir);
         mostrar(ventanaSinBordes(vista, PanelMarca.ANCHO * 2, PanelMarca.ALTO));
     }
 

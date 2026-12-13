@@ -1,26 +1,34 @@
 package com.saludxpert.ui;
 
+import com.saludxpert.dominio.ConfiguracionCentro;
 import com.saludxpert.dominio.Correo;
 import com.saludxpert.dominio.Rol;
+import com.saludxpert.dominio.TramoHorario;
 import com.saludxpert.seguridad.Sesion;
 import com.saludxpert.ui.vistas.PanelMarca;
 import com.saludxpert.ui.vistas.VistaCambioPassword;
 import com.saludxpert.ui.vistas.VistaCarga;
+import com.saludxpert.ui.vistas.VistaConfiguracionCentro;
 import com.saludxpert.ui.vistas.VistaError;
 import com.saludxpert.ui.vistas.VistaLogin;
 import com.saludxpert.ui.vistas.VistaPanelPrincipal;
 import com.saludxpert.ui.vistas.VistaPrimerArranque;
 import com.saludxpert.ui.vistas.VistaRegistro;
 import com.saludxpert.ui.vm.CambioPasswordViewModel;
+import com.saludxpert.ui.vm.ConfiguracionCentroViewModel;
 import com.saludxpert.ui.vm.LoginViewModel;
 import com.saludxpert.ui.vm.PrimerArranqueViewModel;
 import com.saludxpert.ui.vm.RegistroViewModel;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.time.DayOfWeek;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import java.util.function.Supplier;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
@@ -89,6 +97,17 @@ public final class CapturaDePantallas extends Application {
             final VistaRegistro v = new VistaRegistro(new RegistroViewModel((c, p, d) -> null), () -> { }, () -> { },
                     () -> { });
             v.mostrarError("Las contraseñas no coinciden.");
+            return v;
+        }));
+        pendientes.add(new Captura("9-configuracion-centro", ancho, alto, () -> {
+            final List<TramoHorario> horario = List.of(
+                    new TramoHorario(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(17, 0)),
+                    new TramoHorario(DayOfWeek.TUESDAY, LocalTime.of(8, 0), LocalTime.of(17, 0)),
+                    new TramoHorario(DayOfWeek.SATURDAY, LocalTime.of(8, 0), LocalTime.of(12, 0)));
+            final VistaConfiguracionCentro v = new VistaConfiguracionCentro(new ConfiguracionCentroViewModel(
+                    new ConfiguracionCentro("Centro médico", 30, 60, 90, 2, 3, ZoneId.of("America/Santo_Domingo")),
+                    horario, (c, h) -> { }), () -> { }, () -> { });
+            v.mostrarError("La duración de la franja (minutos) debe estar entre 5 y 240.");
             return v;
         }));
         siguiente();
