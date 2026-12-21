@@ -278,4 +278,155 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Packaging on demand, for Windows:
+             mvn -Pjpackage clean package jpackage:jpackage
+             Output: target/dist/SaludXpert (app image with its own trimmed runtime).
+             The JDK must be a full JDK with jmods (jlink needs them to build the runtime).
+             For an MSI/EXE installer set <type>MSI</type> (or EXE) below and install
+             WiX Toolset 3.14. The project is not modular, so jpackage links the
+             runtime with the add-modules option (it runs jlink internally) instead of
+             javafx:jlink, which requires a module-info.java. -->
+        <profile>
+            <id>jpackage</id>
+            <properties>
+                <!-- Windows classifier of the JavaFX artifacts; change it when packaging for another OS. -->
+                <javafx.classifier>win</javafx.classifier>
+                <jpackage.input>${project.build.directory}/jpackage/input</jpackage.input>
+                <jpackage.javafx>${project.build.directory}/jpackage/javafx</jpackage.javafx>
+                <jpackage.destination>${project.build.directory}/dist</jpackage.destination>
+            </properties>
+            <build>
+                <plugins>
+                    <!-- Stage what jpackage packages: the app jar, its runtime
+                         dependencies (classpath) and the JavaFX jars (module path). -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-dependency-plugin</artifactId>
+                        <version>3.8.1</version>
+                        <executions>
+                            <execution>
+                                <id>jpackage-app-dependencies</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>copy-dependencies</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${jpackage.input}</outputDirectory>
+                                    <includeScope>runtime</includeScope>
+                                    <excludeGroupIds>org.openjfx</excludeGroupIds>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>jpackage-javafx-modules</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>copy</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${jpackage.javafx}</outputDirectory>
+                                    <artifactItems>
+                                        <artifactItem>
+                                            <groupId>org.openjfx</groupId>
+                                            <artifactId>javafx-base</artifactId>
+                                            <version>${javafx.version}</version>
+                                            <classifier>${javafx.classifier}</classifier>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>org.openjfx</groupId>
+                                            <artifactId>javafx-graphics</artifactId>
+                                            <version>${javafx.version}</version>
+                                            <classifier>${javafx.classifier}</classifier>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>org.openjfx</groupId>
+                                            <artifactId>javafx-controls</artifactId>
+                                            <version>${javafx.version}</version>
+                                            <classifier>${javafx.classifier}</classifier>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>org.openjfx</groupId>
+                                            <artifactId>javafx-fxml</artifactId>
+                                            <version>${javafx.version}</version>
+                                            <classifier>${javafx.classifier}</classifier>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <version>3.3.1</version>
+                        <executions>
+                            <execution>
+                                <id>jpackage-main-jar</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>copy-resources</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${jpackage.input}</outputDirectory>
+                                    <resources>
+                                        <resource>
+                                            <directory>${project.build.directory}</directory>
+                                            <includes>
+                                                <include>${project.build.finalName}.jar</include>
+                                            </includes>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <version>3.6.1</version>
+                        <executions>
+                            <!-- jpackage rejects qualifiers such as -SNAPSHOT, so the
+                                 numeric part of the project version is used. -->
+                            <execution>
+                                <id>parse-version</id>
+                                <phase>validate</phase>
+                                <goals>
+                                    <goal>parse-version</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.panteleyev</groupId>
+                        <artifactId>jpackage-maven-plugin</artifactId>
+                        <version>1.9.0</version>
+                        <configuration>
+                            <name>SaludXpert</name>
+                            <appVersion>${parsedVersion.majorVersion}.${parsedVersion.minorVersion}.${parsedVersion.incrementalVersion}</appVersion>
+                            <vendor>SaludXpert</vendor>
+                            <description>Gestión de citas médicas. Citas rápidas, salud eficiente.</description>
+                            <destination>${jpackage.destination}</destination>
+                            <removeDestination>true</removeDestination>
+                            <input>${jpackage.input}</input>
+                            <mainJar>${project.build.finalName}.jar</mainJar>
+                            <mainClass>com.saludxpert.Launcher</mainClass>
+                            <type>APP_IMAGE</type>
+                            <modulePaths>
+                                <modulePath>${jpackage.javafx}</modulePath>
+                            </modulePaths>
+                            <addModules>
+                                <addModule>javafx.controls</addModule>
+                                <addModule>javafx.fxml</addModule>
+                                <!-- JDK modules the runtime dependencies need (jdeps). -->
+                                <addModule>java.management</addModule>
+                                <addModule>java.naming</addModule>
+                                <addModule>java.sql</addModule>
+                            </addModules>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
