@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.saludxpert.datos.Datos;
 import com.saludxpert.db.AbstractDatabaseTest;
 import com.saludxpert.dominio.Cita;
 import com.saludxpert.dominio.CitasPorDia;
@@ -41,7 +42,10 @@ class ReporteServicioTest extends AbstractDatabaseTest {
         paciente = ctx.autenticacion.iniciarSesion("ana@correo.com", ContextoDePrueba.CLAVE);
 
         final CuentaCreada<Doctor> luis = ctx.registrarDoctorConCuenta(admin, "luis@doctor.saludxpert.com");
-        final CuentaCreada<Doctor> marta = ctx.registrarDoctorConCuenta(admin, "marta@doctor.saludxpert.com");
+        // A different specialty, so the two doctors are distinguishable in the report
+        // (the test data helper gives every doctor the same name).
+        final CuentaCreada<Doctor> marta = ctx.registro.registrarDoctor(admin, "marta@doctor.saludxpert.com",
+                Datos.doctor(ctx.cedulaNueva(), ctx.especialidades.buscarPorNombre("Pediatría").orElseThrow().id()));
         doctor = ctx.activar("luis@doctor.saludxpert.com", luis.passwordTemporal());
         final CuentaCreada<Recepcionista> rita = ctx.registrarRecepcionista(admin,
                 "rita@recepcionista.saludxpert.com");
@@ -63,14 +67,13 @@ class ReporteServicioTest extends AbstractDatabaseTest {
     void elAdministradorVeLasCitasPorDoctorYPorDia() {
         final List<CitasPorDoctor> doctores = ctx.reporteServicio.porDoctor(admin, DIA_1, DIA_2);
         assertEquals(2, doctores.size());
-        final CitasPorDoctor luis = doctores.stream().filter(d -> d.doctorNombre().startsWith("Luis")).findFirst()
-                .orElseThrow();
-        assertEquals("Cardiología", luis.especialidad());
+        final CitasPorDoctor luis = doctores.stream()
+                .filter(d -> d.especialidad().equals("Cardiología")).findFirst().orElseThrow();
         assertEquals(2, luis.total());
         assertEquals(1, luis.canceladas());
         assertEquals(0, luis.atendidas());
-        final CitasPorDoctor marta = doctores.stream().filter(d -> d.doctorNombre().startsWith("Marta"))
-                .findFirst().orElseThrow();
+        final CitasPorDoctor marta = doctores.stream()
+                .filter(d -> d.especialidad().equals("Pediatría")).findFirst().orElseThrow();
         assertEquals(1, marta.total());
         assertEquals(0, marta.canceladas());
         assertEquals(1, marta.atendidas());
