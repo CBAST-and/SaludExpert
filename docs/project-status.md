@@ -18,9 +18,9 @@ Handoff document. Cutoff date: December 13, 2026. Read it before touching anythi
 ## 2. One-line summary
 
 Data layer, security, business rules and services: **finished and tested**. Interface
-(Stage 6): **a first increment written and compiled, not visually verified and not
-delivered**, plus the patient registration screen and step 2 of the first-run wizard
-(configure the center), written later and not yet compiled or executed.
+(Stage 6): the shell and the screens of the four roles (patient, doctor, reception,
+administrator) are **written and compile, with view-model tests**; they have **not been
+visually verified or walked end to end against a database** yet.
 
 | Stage | Content | Status |
 |---|---|---|
@@ -94,12 +94,10 @@ Design decisions not to undo without discussion:
 
 ## 4. What was finished and how it was checked
 
-- 316 tests written (196 need a database, 120 do not). The last **full** run was 295 tests
-  (all before the interface): 295 passed, against MariaDB. The first 9 interface tests
-  (`ViewModelsTest`) pass on their own; the 6 registration tests (`elRegistro...`) and the
-  6 center-configuration tests (`laConfiguracionDelCentro...`, `guardarElCentro...`,
-  `elSelectorDeZonasHorarias...`) are written but **have not been executed**, and the full
-  run has not been repeated.
+- 348 tests written (196 need a database, 152 do not). The 152 non-database tests pass
+  with `mvn test`; the full run against MariaDB has not been repeated (the last full run
+  was 295 tests, all before the interface, and passed). Every new screen added a
+  view-model test.
 - Besides passing, the tests were shown to **detect errors**: about 60 deliberate bugs were
   introduced (permissions, account lockout, schedules, appointment rules, hashes,
   transactions, searches) and each made at least one test fail.
@@ -109,6 +107,15 @@ Design decisions not to undo without discussion:
   Per-finding detail is in `docs/security.md`.
 
 ## 5. Stage 6 (interface): what exists and what does not
+
+**Update: the screens are now wired.** `App` starts the real `Navegador` flow, the main
+panel is a shell with role navigation and inactivity logout, and each role has its
+screens: patient (book, my appointments, profile), doctor (daily agenda with attention
+actions and audited record dialog, my phone), reception (day's appointments, patient
+search, booking for a patient), administrator (center and schedule, closed days,
+per-doctor schedule, staff management, audit, specialties). Still missing: the visual
+review of the screens, the end-to-end walk against a database, bundled Roboto, SVG icon
+rendering and accessibility.
 
 **Written and compiled** (in the working directory; see section 10 for the package):
 loading screen with progress bar, error screen with "Retry", first-run wizard (create
@@ -165,23 +172,22 @@ changes: step 1 now says "Paso 1 de 2" and `CapturaDePantallas` added the
    and fix whatever fails.
 3. Run the full 316-test suite.
 
-**Stage 6, screens that do not exist:**
-4. ~~Patient registration~~ **Done on December 13, 2026** (not compiled or run; see section 5).
-   The "Regístrate" link in `VistaLogin` is now active.
-5. First-run wizard, step 2: configure the center (name, time zone, slot length, weekly
-   schedule).
-6. **Patient** screens: choose doctor and slot and book, my appointments
-   (cancel/reschedule), my profile.
-7. **Doctor** screens: daily agenda, start/finish care, cancel with reason, patient record,
-   my phone.
-8. **Reception** screens: appointments of the day, find patient, book/reschedule/cancel on
-   behalf of a patient.
-9. **Administrator** screens: center configuration, schedule and closed days, per-doctor
-   schedule, staff (list/edit/deactivate/reset password), specialties, audit.
-10. Cross-cutting: inactivity logout, bundle the Roboto font, decide how SVG icons are
-    displayed (JavaFX does not draw them natively; there are 57 in `resources/.../icons`),
-    accessibility.
-11. One logic test (`ViewModel`) per new screen; windows are not tested by hand.
+**Stage 6, remaining work:**
+4. ~~Patient registration~~ **Done**; the "Regístrate" link in `VistaLogin` is active.
+5. ~~First-run wizard step 2 (configure the center)~~ **Done in code**.
+6. ~~Patient screens~~ **Done in code**: book, my appointments (cancel), my profile.
+   Rescheduling from the screen is still missing (the service supports it).
+7. ~~Doctor screens~~ **Done in code**: daily agenda, start/finish care, cancel with
+   reason, patient record, my phone.
+8. ~~Reception screens~~ **Done in code**: appointments of the day (cancel), find patient
+   (basic record), book for a patient. Reception-side rescheduling is still missing.
+9. ~~Administrator screens~~ **Done in code**: center configuration, schedule and closed
+   days, per-doctor schedule, staff (list/deactivate/reactivate/reset/create),
+   specialties, audit.
+10. Cross-cutting: ~~inactivity logout~~ done; still pending: bundle the Roboto font,
+    decide how SVG icons are displayed (JavaFX does not draw them natively; there are 57
+    in `resources/.../icons`), accessibility.
+11. ~~One logic test (`ViewModel`) per new screen~~ done; windows are not tested by hand.
 
 **Stages 7, 8 and 9:** see the table in section 2 and `docs/backlog.md` (full list of what
 was deliberately deferred, ordered by when it should be resolved).
@@ -198,7 +204,7 @@ mvn javafx:run
 # Create or update the tables without opening the interface
 mvn compile exec:java@migrate
 
-# Tests without a database (120): domain, security, configuration, screen logic.
+# Tests without a database (152): domain, security, configuration, screen logic.
 # The 196 that use a database skip themselves when the variables are not set.
 mvn test
 
@@ -206,7 +212,7 @@ mvn test
 mvn test -Dtest=DisponibilidadTest
 mvn test -Dtest=CitaServicioTest#unPacienteAgendaYLaFranjaDejaDeEstarDisponible
 
-# ALL tests (316). Requires an empty database whose name ENDS IN _test (the test drops its tables)
+# ALL tests (348). Requires an empty database whose name ENDS IN _test (the test drops its tables)
 mysql -u root -p < database/dev/recrear_bases.sql      # first, change the password inside the script
 $env:SALUDXPERT_TEST_DB_URL = "jdbc:mysql://localhost:3306/saludxpert_test"
 $env:SALUDXPERT_TEST_DB_USER = "saludxpert"

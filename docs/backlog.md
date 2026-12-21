@@ -65,13 +65,12 @@ Ideas for later, from highest to lowest perceived value:
 
 ## Interface (Stage 6)
 
-- First-run wizard: create the administrator **and configure the center** (name, schedule,
-  time zone). The center step is written but not yet verified.
-- Mandatory password-change screen (the server already enforces it).
-- Session timeout on inactivity.
+- Visual review of every screen (the capture tool `CapturaDePantallas` draws them to PNG)
+  and an end-to-end walk against a real database.
 - Bundle the Roboto font; decide how SVG icons are displayed (not native in JavaFX).
 - Accessibility: contrast, text size, keyboard navigation.
-- Show `ValidacionException` messages as-is: they are written for the user.
+- Remaining screen actions: rescheduling from the patient and reception screens (the
+  service already supports it).
 
 ## Quality (Stage 7)
 
