@@ -31,7 +31,7 @@ visually verified or walked end to end against a database** yet.
 | 5 | Appointments and configurable center schedule; Argon2id | Done |
 | 5b | Directory, patient search, specialties, staff, profile, doctor cancels | Done |
 | 6 | Interface | **In progress** (first increment, see section 5) |
-| 7 | Quality: CI, SpotBugs/Checkstyle, coverage, dependency scanning, UI tests | Pending |
+| 7 | Quality: CI, SpotBugs/Checkstyle, coverage, dependency scanning, UI tests | **In progress**: static analysis, coverage, CI and dependency scanning done; TestFX deferred (`docs/backlog.md`) |
 | 8 | Packaging: `jlink` + `jpackage`, installer, versioning | Pending |
 | 9 | New features (reminders, consultation notes, reports...) | Pending |
 
@@ -105,6 +105,11 @@ Design decisions not to undo without discussion:
   `coincideConElVectorDeReferenciaDeArgon2id`).
 - v1 defects closed: H-01 to H-07 and H-09 to H-11 (H-11 partially: see `docs/security.md`).
   Per-finding detail is in `docs/security.md`.
+- Quality gates (Stage 7, local `mvn verify`): Checkstyle (0 violations), SpotBugs
+  (0 findings, after fixing defensive copies in `Disponibilidad.Entrada` and
+  replacing `Componentes.ContrasenaCampo.campo()` with `texto()`/`enfocar()`) and
+  JaCoCo (44.8% line coverage without a database; the `verify` check requires 40%,
+  with the JavaFX views excluded).
 
 ## 5. Stage 6 (interface): what exists and what does not
 
@@ -241,6 +246,9 @@ section 8 for what that does not cover.
 - **MySQL:** everything was tested with MariaDB (compatible syntax). With MySQL 9.x,
   Flyway 10.17 may warn about a newer version (just a warning); MySQL 8.4 LTS is recommended.
 - **Interface:** see section 5.
+- **Quality tooling:** the GitHub Actions workflow (`.github/workflows/ci.yml`) has
+  never run; OWASP dependency-check is declared but has not been executed (the NVD
+  sync is slow); TestFX UI tests are deferred (`docs/backlog.md`).
 - **Incomplete local copy (detected December 13, 2026): RESOLVED.** The Stage 5b services
   (`DirectorioServicio`, `PacienteServicio`, `PerfilServicio`, `EspecialidadServicio`,
   `PersonalServicio`) and their tests are now present in `src/`.

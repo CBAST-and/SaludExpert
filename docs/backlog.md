@@ -74,10 +74,18 @@ Ideas for later, from highest to lowest perceived value:
 
 ## Quality (Stage 7)
 
-- Test coverage and a minimum threshold in continuous integration.
-- SpotBugs and Checkstyle.
-- Dependency vulnerability scanning.
-- UI tests (TestFX).
+- [x] Checkstyle and SpotBugs in the `verify` phase (0 violations, 0 findings).
+- [x] Test coverage with JaCoCo: report on `test`, 40% line threshold on `verify`.
+      JavaFX views are excluded; they are reviewed by hand, not by coverage.
+- [x] Continuous integration: GitHub Actions runs `mvn verify` on JDK 21 with a
+      MySQL service container, so the database-backed tests run as well.
+- [x] Dependency vulnerability scanning declared for on-demand use
+      (`mvn dependency-check:check`; OWASP dependency-check, not bound to the
+      lifecycle because the NVD sync is slow). It needs an NVD API key to be
+      practical, and it has not been run yet.
+- [ ] **UI tests (TestFX): deferred.** They need a display (or Monocle) plus a
+      TestFX/Monocle version matching JavaFX 21, and they cannot be verified in
+      this environment. Revisit after the visual review of the screens.
 
 ## Packaging (Stage 8)
 
