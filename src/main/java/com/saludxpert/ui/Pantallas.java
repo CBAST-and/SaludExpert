@@ -3,6 +3,8 @@ package com.saludxpert.ui;
 import com.saludxpert.dominio.CambiosPerfilPaciente;
 import com.saludxpert.dominio.Cita;
 import com.saludxpert.dominio.CitaDetalle;
+import com.saludxpert.dominio.CitasPorDia;
+import com.saludxpert.dominio.CitasPorDoctor;
 import com.saludxpert.dominio.Consulta;
 import com.saludxpert.dominio.DiaCerrado;
 import com.saludxpert.dominio.Doctor;
@@ -35,6 +37,7 @@ import com.saludxpert.ui.vistas.VistaMiPerfil;
 import com.saludxpert.ui.vistas.VistaMisCitas;
 import com.saludxpert.ui.vistas.VistaMisConsultas;
 import com.saludxpert.ui.vistas.VistaPersonalAdmin;
+import com.saludxpert.ui.vistas.VistaReportes;
 import com.saludxpert.ui.vistas.VistaTelefono;
 import com.saludxpert.ui.vm.AgendaDoctorViewModel;
 import com.saludxpert.ui.vm.AgendarCitaViewModel;
@@ -50,6 +53,7 @@ import com.saludxpert.ui.vm.MiPerfilViewModel;
 import com.saludxpert.ui.vm.MisCitasViewModel;
 import com.saludxpert.ui.vm.MisConsultasViewModel;
 import com.saludxpert.ui.vm.PersonalAdminViewModel;
+import com.saludxpert.ui.vm.ReportesViewModel;
 import com.saludxpert.ui.vm.TelefonoViewModel;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -81,7 +85,7 @@ final class Pantallas {
                     agendarParaPaciente(sesion, servicios), miTelefono(sesion, servicios));
             case ADMIN -> List.of(centro(sesion, servicios), diasCerrados(sesion, servicios),
                     horarioDoctor(sesion, servicios), personal(sesion, servicios),
-                    auditoria(sesion, servicios), especialidades(sesion, servicios));
+                    auditoria(sesion, servicios), reportes(sesion, servicios), especialidades(sesion, servicios));
         };
     }
 
@@ -241,6 +245,22 @@ final class Pantallas {
     private static Seccion auditoria(final Sesion sesion, final Servicios servicios) {
         return new Seccion("Auditoría", () -> new VistaAuditoria(new AuditoriaViewModel(sesion,
                 (s, limite) -> servicios.auditoria.listarRecientes(s, limite))));
+    }
+
+    private static Seccion reportes(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Reportes", () -> new VistaReportes(new ReportesViewModel(sesion,
+                new ReportesViewModel.Reportes() {
+                    @Override
+                    public List<CitasPorDoctor> porDoctor(final Sesion s, final LocalDate desde,
+                            final LocalDate hasta) {
+                        return servicios.reportes.porDoctor(s, desde, hasta);
+                    }
+
+                    @Override
+                    public List<CitasPorDia> porDia(final Sesion s, final LocalDate desde, final LocalDate hasta) {
+                        return servicios.reportes.porDia(s, desde, hasta);
+                    }
+                })));
     }
 
     private static Seccion especialidades(final Sesion sesion, final Servicios servicios) {

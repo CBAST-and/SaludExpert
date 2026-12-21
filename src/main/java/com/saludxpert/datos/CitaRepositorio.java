@@ -5,6 +5,8 @@ import com.saludxpert.db.Params;
 import com.saludxpert.db.RowMapper;
 import com.saludxpert.dominio.Cita;
 import com.saludxpert.dominio.CitaDetalle;
+import com.saludxpert.dominio.CitasPorDia;
+import com.saludxpert.dominio.CitasPorDoctor;
 import com.saludxpert.dominio.EstadoCita;
 import com.saludxpert.dominio.NuevaCita;
 import java.time.LocalDate;
@@ -277,5 +279,52 @@ public final class CitaRepositorio {
             ps.setObject(2, hora);
             ps.setLong(3, id);
         }) > 0;
+    }
+
+    /**
+     * Appointments per doctor between two days (both inclusive), for the
+     * administrator's report.
+     *
+     * @param desde first day
+     * @param hasta last day
+     * @return one row per doctor with appointments, most appointments first
+     */
+    public List<CitasPorDoctor> contarPorDoctor(final LocalDate desde, final LocalDate hasta) {
+        return jdbc.query("SELECT CONCAT(d.nombre, ' ', d.apellidos) AS doctor_nombre, e.nombre AS especialidad, "
+                + "COUNT(*) AS total, SUM(c.estado = 'CANCELADA') AS canceladas, "
+                + "SUM(c.estado = 'FINALIZADA') AS atendidas "
+                + "FROM citas c JOIN doctores d ON d.id = c.doctor_id "
+                + "JOIN especialidades e ON e.id = d.especialidad_id "
+                + "WHERE c.fecha BETWEEN ? AND ? "
+                + "GROUP BY d.id, doctor_nombre, e.nombre ORDER BY total DESC, doctor_nombre",
+                ps -> {
+                    ps.setObject(1, desde);
+                    ps.setObject(2, hasta);
+                }, rs -> new CitasPorDoctor(
+                        rs.getString("doctor_nombre"),
+                        rs.getString("especialidad"),
+                        rs.getLong("total"),
+                        rs.getLong("canceladas"),
+                        rs.getLong("atendidas")));
+    }
+
+    /**
+     * Appointments per day between two days (both inclusive), for the
+     * administrator's report. Days without appointments do not appear.
+     *
+     * @param desde first day
+     * @param hasta last day
+     * @return one row per day with appointments, by date
+     */
+    public List<CitasPorDia> contarPorDia(final LocalDate desde, final LocalDate hasta) {
+        return jdbc.query("SELECT fecha, COUNT(*) AS total, SUM(estado = 'CANCELADA') AS canceladas "
+                + "FROM citas WHERE fecha BETWEEN ? AND ? GROUP BY fecha ORDER BY fecha",
+                ps -> {
+                    ps.setObject(1, desde);
+                    ps.setObject(2, hasta);
+                }, rs -> new CitasPorDia(
+                        rs.getObject("fecha", LocalDate.class),
+                        rs.getLong("total"),
+                        rs.getLong("canceladas")));
     }
 }

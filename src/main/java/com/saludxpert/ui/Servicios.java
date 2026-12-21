@@ -29,6 +29,7 @@ import com.saludxpert.servicios.PersonalServicio;
 import com.saludxpert.servicios.PoliticaBloqueo;
 import com.saludxpert.servicios.PrimerArranqueServicio;
 import com.saludxpert.servicios.RegistroServicio;
+import com.saludxpert.servicios.ReporteServicio;
 import java.time.Clock;
 
 /**
@@ -57,6 +58,7 @@ public final class Servicios implements AutoCloseable {
     public final PerfilServicio perfil;
     public final EspecialidadServicio especialidades;
     public final PersonalServicio personal;
+    public final ReporteServicio reportes;
 
     /**
      * @param database open database (migrations already applied)
@@ -93,6 +95,7 @@ public final class Servicios implements AutoCloseable {
         perfil = new PerfilServicio(pacientesRepo, doctores, recepcionistas, auditoria);
         especialidades = new EspecialidadServicio(especialidadesRepo, doctores, auditoria);
         personal = new PersonalServicio(doctores, recepcionistas, especialidadesRepo, auditoria);
+        reportes = new ReporteServicio(citasRepo);
     }
 
     @Override

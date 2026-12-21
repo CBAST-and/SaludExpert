@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.saludxpert.db.DbException;
 import com.saludxpert.dominio.AccionAuditoria;
 import com.saludxpert.dominio.Cedula;
+import com.saludxpert.dominio.CitasPorDia;
+import com.saludxpert.dominio.CitasPorDoctor;
 import com.saludxpert.dominio.Correo;
 import com.saludxpert.dominio.DiaCerrado;
 import com.saludxpert.dominio.Doctor;
@@ -31,6 +33,7 @@ import com.saludxpert.ui.vm.DiasCerradosViewModel;
 import com.saludxpert.ui.vm.EspecialidadesViewModel;
 import com.saludxpert.ui.vm.HorarioDoctorAdminViewModel;
 import com.saludxpert.ui.vm.PersonalAdminViewModel;
+import com.saludxpert.ui.vm.ReportesViewModel;
 import com.saludxpert.ui.vm.Resultado;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -373,5 +376,48 @@ class AdminViewModelsTest {
         assertEquals("Temp-ABCD", vm.passwordTemporal().get());
         assertEquals("", vm.correo().get());
         assertTrue(llamadas.contains("doctor:nuevo@doctor.saludxpert.com:1"));
+    }
+
+    // ------------------------------------------------------------------------------ reportes
+
+    @Test
+    void reportesCargaAmbosResumenesYTraduceErrores() {
+        final List<String> llamadas = new ArrayList<>();
+        final ReportesViewModel vm = new ReportesViewModel(sesion(), new ReportesViewModel.Reportes() {
+            @Override
+            public List<CitasPorDoctor> porDoctor(final Sesion s, final LocalDate desde, final LocalDate hasta) {
+                llamadas.add("doctor:" + desde + ":" + hasta);
+                return List.of(new CitasPorDoctor("Luis Gómez", "Cardiología", 3, 1, 1));
+            }
+
+            @Override
+            public List<CitasPorDia> porDia(final Sesion s, final LocalDate desde, final LocalDate hasta) {
+                llamadas.add("dia:" + desde + ":" + hasta);
+                return List.of(new CitasPorDia(desde, 2, 0));
+            }
+        });
+        assertEquals("Indica las dos fechas del reporte.", mensaje(vm.cargar()));
+        vm.desde().set(LocalDate.of(2027, 1, 1));
+        vm.hasta().set(LocalDate.of(2027, 1, 31));
+        assertEquals(Integer.valueOf(1), assertInstanceOf(Resultado.Exito.class, vm.cargar()).valor());
+        assertEquals(1, vm.porDoctor().size());
+        assertEquals(1, vm.porDia().size());
+        assertEquals(List.of("doctor:2027-01-01:2027-01-31", "dia:2027-01-01:2027-01-31"), llamadas);
+
+        final ReportesViewModel bd = new ReportesViewModel(sesion(), new ReportesViewModel.Reportes() {
+            @Override
+            public List<CitasPorDoctor> porDoctor(final Sesion s, final LocalDate desde, final LocalDate hasta) {
+                throw new DbException("SELECT falló", null);
+            }
+
+            @Override
+            public List<CitasPorDia> porDia(final Sesion s, final LocalDate desde, final LocalDate hasta) {
+                throw new IllegalStateException("detalle interno");
+            }
+        });
+        bd.desde().set(LocalDate.of(2027, 1, 1));
+        bd.hasta().set(LocalDate.of(2027, 1, 31));
+        assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(bd.cargar()));
+        assertTrue(bd.porDoctor().isEmpty());
     }
 }

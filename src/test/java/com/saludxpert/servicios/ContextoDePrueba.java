@@ -52,6 +52,7 @@ final class ContextoDePrueba {
     final HorarioServicio horarios;
     final CitaServicio citaServicio;
     final ConsultaServicio consultaServicio;
+    final ReporteServicio reporteServicio;
     final DirectorioServicio directorio;
     final PacienteServicio pacienteServicio;
     final EspecialidadServicio especialidadServicio;
@@ -83,6 +84,7 @@ final class ContextoDePrueba {
         horarios = new HorarioServicio(centroRepo, horarioDoctorRepo, doctores, citas, auditoria, reloj);
         citaServicio = new CitaServicio(centroRepo, horarioDoctorRepo, doctores, pacientes, citas, auditoria, reloj);
         consultaServicio = new ConsultaServicio(citas, consultasRepo, auditoria);
+        reporteServicio = new ReporteServicio(citas);
         directorio = new DirectorioServicio(especialidades, doctores);
         pacienteServicio = new PacienteServicio(pacientes);
         especialidadServicio = new EspecialidadServicio(especialidades, doctores, auditoria);

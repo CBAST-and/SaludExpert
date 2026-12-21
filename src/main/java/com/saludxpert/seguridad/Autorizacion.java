@@ -52,6 +52,7 @@ public final class Autorizacion {
                 Permiso.GESTIONAR_HORARIOS,
                 Permiso.GESTIONAR_CUENTAS,
                 Permiso.VER_AUDITORIA,
+                Permiso.VER_REPORTES,
                 Permiso.CAMBIAR_PROPIA_PASSWORD));
     }
 

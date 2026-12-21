@@ -32,6 +32,7 @@ public enum Permiso {
     GESTIONAR_HORARIOS,
     GESTIONAR_CUENTAS,
     VER_AUDITORIA,
+    VER_REPORTES,
     // Every role with a profile
     EDITAR_PERFIL_PROPIO,
     // Everyone
