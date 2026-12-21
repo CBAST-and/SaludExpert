@@ -1,103 +1,163 @@
-# SaludXpert v2
+# SaludXpert
 
-Gestión de citas médicas. *Citas rápidas, salud eficiente.*
+Medical appointment management for clinics and small medical centers.
+*Fast appointments, efficient health.*
 
-Reconstrucción por etapas de SaludXpert (v1, Java Swing y NetBeans) con Maven,
-JavaFX y una arquitectura por capas, manteniendo el diseño original.
+SaludXpert is a desktop application (JavaFX) that handles patient registration,
+staff accounts, appointment booking and the daily agenda of a medical center,
+with a single login for patients, doctors, receptionists and administrators.
 
-## Estado
+> **Fork notice:** this repository is a fork of
+> [Jsebathebest/SaludExpert](https://github.com/Jsebathebest/SaludExpert), the
+> original SaludXpert project. This fork continues the v2 reconstruction
+> (Maven + JavaFX + layered architecture) on top of that history, preserving the
+> original visual identity. Upstream v1 is kept intact at the `v1-legacy` tag.
 
-| Etapa | Estado |
+## Features
+
+- **One login, four roles** (patient, doctor, receptionist, administrator) with
+  server-side permissions.
+- **Patient self-registration** with a full profile (identity, contact and
+  self-declared health data).
+- **Appointment booking** with availability computed from the center's schedule:
+  configurable slot length, lead time, booking window, cancellation deadline and
+  per-patient pending limit.
+- **Configurable center**: opening hours per weekday, holidays/closed days and
+  per-doctor schedules.
+- **Clinical record access** restricted to the patient, the treating doctor and
+  reception (basic data), with mandatory auditing of clinical reads.
+- **Staff and catalog management**: doctors, receptionists, specialties and
+  accounts (disable/reactivate/reset password).
+- **Security**: Argon2id password hashing, password policy, account lockout after
+  failed logins, append-only audit trail.
+
+## Tech stack
+
+| Layer | Technology |
 |---|---|
-| 0 y 1. Base y build neutral | Completadas |
-| 2. Base de datos, migraciones y configuración | Completada |
-| 3. Dominio y capa de datos | Completada |
-| 4. Seguridad, sesión y permisos | Completada |
-| 5. Citas y horario del centro configurable | Completada |
-| 5b. Servicios de apoyo (directorio, búsqueda, personal, perfil) | Completada |
-| 6 a 9 | Pendientes |
+| Language | Java 21 |
+| UI | JavaFX 21 (screens built in code, CSS theming) |
+| Build | Maven |
+| Database | MySQL 8.x (8.4 LTS recommended) or MariaDB 10.5+ |
+| Persistence | JDBC + HikariCP, Flyway migrations |
+| Security | Argon2id (Bouncy Castle) |
+| Tests | JUnit 5 |
 
-Las pantallas funcionales llegan en etapas posteriores. Hoy la aplicación abre una
-ventana de arranque con el tema y los logos originales.
+## Prerequisites
 
-## Requisitos
+- JDK 21 or newer
+- Maven 3.9 or newer (or your IDE's bundled Maven)
+- A MySQL/MariaDB server only if you want to run the application or the
+  database-backed tests
 
-- JDK 21 o superior
-- Maven 3.9 o superior (o el Maven integrado de tu IDE)
+## Quick start
 
-## Base de datos
+```bash
+git clone https://github.com/CBAST-and/SaludExpert.git
+cd SaludExpert
+mvn compile
+mvn javafx:run
+```
 
-Necesitas MySQL 8.x (recomendado 8.4 LTS) o MariaDB 10.5 o superior. Para crear (o recrear desde cero) las bases de
-desarrollo y de pruebas hay un script: edita la contraseña dentro de `database/dev/recrear_bases.sql` y ejecútalo.
+`mvn javafx:run` opens the application and needs a reachable database
+(see next section). The project compiles and most tests run without one.
+
+## Database setup
+
+The application needs MySQL 8.x or MariaDB 10.5+. To create (or recreate from
+scratch) the development and test databases:
+
+1. Edit the password inside `database/dev/recrear_bases.sql`.
+2. Run it:
 
 ```bash
 mysql -u root -p < database/dev/recrear_bases.sql
 ```
 
-Las tablas y los datos iniciales (especialidades, configuración y horario del centro) se crean solos al arrancar la
-aplicación. Mientras el esquema siga cambiando, no hay que migrar nada: se vuelve a ejecutar el script y listo
-(ver `docs/esquema.md`).
+3. Copy the configuration template and set your password:
 
-Copia `config/application.example.properties` como
-`config/application.local.properties` y pon tu contraseña. Ese archivo no se sube
-a Git. También puedes usar variables de entorno (`SALUDXPERT_DB_URL`,
-`SALUDXPERT_DB_USER`, `SALUDXPERT_DB_PASSWORD`); la lista completa de dónde se
-lee la configuración está en `src/main/resources/application.properties`.
+```bash
+cp config/application.example.properties config/application.local.properties
+```
 
-Para crear o actualizar las tablas sin abrir la interfaz:
+`config/application.local.properties` is ignored by Git - never commit
+credentials. Environment variables (`SALUDXPERT_DB_URL`, `SALUDXPERT_DB_USER`,
+`SALUDXPERT_DB_PASSWORD`, `SALUDXPERT_DB_POOL_SIZE`) are also supported; all
+configuration sources are documented in `src/main/resources/application.properties`.
+
+Tables and initial data (specialties, center configuration and schedule) are
+created by Flyway migrations when the application starts. To apply them without
+opening the UI:
 
 ```bash
 mvn compile exec:java@migrate
 ```
 
-El esquema y las decisiones de diseño están en `docs/esquema.md`; la seguridad, en `docs/seguridad.md`; lo que queda por hacer, en `docs/pendientes.md`.
+The schema and its design decisions are documented in
+[docs/database-schema.md](docs/database-schema.md).
 
-## Pruebas
+## Tests
 
 ```bash
 mvn test
 ```
 
-Las pruebas de configuración corren siempre. Las del esquema necesitan una base
-vacía **cuyo nombre termine en `_test`** (la prueba borra sus tablas) y estas
-variables; si no existen, se omiten:
+Tests that need a database skip themselves unless these variables are set; the
+rest (domain, security, configuration and view-model logic) always run:
 
 ```powershell
 $env:SALUDXPERT_TEST_DB_URL = "jdbc:mysql://localhost:3306/saludxpert_test"
 $env:SALUDXPERT_TEST_DB_USER = "saludxpert"
-$env:SALUDXPERT_TEST_DB_PASSWORD = "tu-contraseña"
+$env:SALUDXPERT_TEST_DB_PASSWORD = "your-password"
 mvn test
 ```
 
-## Ejecutar
+The test database name must end in `_test` - those tests drop their tables.
+
+## Javadoc
 
 ```bash
-mvn javafx:run
+mvn javadoc:javadoc
 ```
 
-## Abrir en un IDE
+The generated API documentation is written to `target/site/apidocs/index.html`.
 
-Abre la carpeta como proyecto Maven. No hace falta ninguna configuración manual
-de librerías.
-
-- **IntelliJ IDEA:** File, Open, selecciona `pom.xml`.
-- **VS Code:** instala Extension Pack for Java y abre la carpeta.
-- **Eclipse:** File, Import, Existing Maven Projects.
-- **NetBeans:** abre el proyecto; reconoce el `pom.xml`.
-
-## Estructura
+## Project structure
 
 ```
-src/main/java/com/saludxpert/     código Java (config, db, dominio, datos, seguridad, servicios; ver docs/arquitectura.md)
-src/main/resources/com/saludxpert/
-    css/                          tokens de diseño y tema
-    images/ icons/                recursos originales
-src/main/resources/db/migration/ migraciones Flyway del esquema nuevo
-config/                           ejemplo de configuración local
-database/dev/                     script para recrear las bases de desarrollo y de pruebas
-docs/                             línea base de diseño y mapeo de recursos
+src/main/java/com/saludxpert/     Java sources
+    config/                      configuration resolution
+    db/                          connection pool, JDBC helpers, migrations
+    dominio/                     entities, enums and value objects
+    datos/                       repositories (the only layer with SQL)
+    seguridad/                   hashing, permissions, sessions
+    servicios/                   use cases
+    ui/                          JavaFX views and view models
+src/main/resources/              CSS, images, icons and Flyway migrations
+config/                          local configuration template
+database/dev/                    script to recreate the dev/test databases
+docs/                            technical documentation
+tools/                           local verification helpers
 ```
 
-## Licencia
+## Documentation
 
-Apache License 2.0 (pendiente de agregar el archivo LICENSE).
+| Document | Content |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | Layers, rules and service usage |
+| [docs/database-schema.md](docs/database-schema.md) | Schema, diagram and migration policy |
+| [docs/security.md](docs/security.md) | Security model, permission matrix, security backlog |
+| [docs/backlog.md](docs/backlog.md) | Deferred work |
+| [docs/design-baseline.md](docs/design-baseline.md) | Visual baseline from the original design |
+| [docs/project-status.md](docs/project-status.md) | Detailed project status and handoff notes |
+
+## Contributing
+
+Open the folder as a Maven project in your IDE (IntelliJ IDEA, VS Code with the
+Java extension pack, Eclipse or NetBeans) - no manual library setup is needed.
+`AGENTS.md` documents build commands, conventions and the Git workflow used in
+this repository.
+
+## License
+
+[Apache License 2.0](LICENSE).
