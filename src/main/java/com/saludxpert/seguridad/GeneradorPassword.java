@@ -3,14 +3,15 @@ package com.saludxpert.seguridad;
 import java.security.SecureRandom;
 
 /**
- * Genera contraseñas temporales aleatorias. Reemplaza a la v1, donde la contraseña
- * inicial de cada recepcionista era su número de teléfono.
+ * Generates random temporary passwords. Replaces v1, where each receptionist's
+ * initial password was her phone number.
  */
 public final class GeneradorPassword {
 
+    /** Length of generated passwords. */
     public static final int LONGITUD = 12;
 
-    // Sin caracteres que se confunden al leerlos (0/O, 1/l/I).
+    // Without characters that are easy to misread (0/O, 1/l/I).
     private static final String MAYUSCULAS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
     private static final String MINUSCULAS = "abcdefghijkmnopqrstuvwxyz";
     private static final String DIGITOS = "23456789";
@@ -21,7 +22,12 @@ public final class GeneradorPassword {
     private GeneradorPassword() {
     }
 
-    /** Contraseña de {@value #LONGITUD} caracteres con mayúscula, minúscula y número. */
+    /**
+     * Generates a temporary password.
+     *
+     * @return a password of {@value #LONGITUD} characters containing at least one
+     *         uppercase letter, one lowercase letter and one digit
+     */
     public static String temporal() {
         final char[] caracteres = new char[LONGITUD];
         caracteres[0] = tomar(MAYUSCULAS);
@@ -30,6 +36,7 @@ public final class GeneradorPassword {
         for (int i = 3; i < LONGITUD; i++) {
             caracteres[i] = tomar(TODOS);
         }
+        // Fisher-Yates: the guaranteed character classes end up in random positions.
         for (int i = LONGITUD - 1; i > 0; i--) {
             final int j = ALEATORIO.nextInt(i + 1);
             final char tmp = caracteres[i];

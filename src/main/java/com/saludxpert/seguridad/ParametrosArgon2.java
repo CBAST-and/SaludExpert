@@ -1,26 +1,26 @@
 package com.saludxpert.seguridad;
 
 /**
- * Parámetros de coste de Argon2id. Se guardan dentro de cada hash, así que se pueden subir en el
- * futuro sin invalidar los hashes existentes: al iniciar sesión se detecta el hash anticuado y se
- * reemplaza por uno nuevo.
+ * Argon2id cost parameters. They are stored inside each hash, so they can be
+ * raised in the future without invalidating existing hashes: on login an
+ * outdated hash is detected and replaced with a new one.
  *
- * @param memoriaKiB   memoria que usa cada verificación, en KiB
- * @param iteraciones  número de pasadas
- * @param paralelismo  hilos
+ * @param memoriaKiB  memory each verification uses, in KiB
+ * @param iteraciones number of passes
+ * @param paralelismo threads
  */
 public record ParametrosArgon2(int memoriaKiB, int iteraciones, int paralelismo) {
 
-    /** Mínimo que Argon2 admite es 8 KiB por hilo; el máximo protege de hashes corruptos que pidan gigas. */
+    /** Argon2 accepts at least 8 KiB per thread; the maximum protects against corrupt hashes asking for gigabytes. */
     public static final int MEMORIA_MAXIMA_KIB = 262_144;
 
     /**
-     * Producción: 64 MiB, 3 pasadas, 1 hilo (unos 200 ms por verificación). Supera el mínimo que
-     * recomienda OWASP (19 MiB, 2 pasadas, 1 hilo).
+     * Production: 64 MiB, 3 passes, 1 thread (about 200 ms per verification).
+     * Exceeds OWASP's recommended minimum (19 MiB, 2 passes, 1 thread).
      */
     public static final ParametrosArgon2 PRODUCCION = new ParametrosArgon2(65_536, 3, 1);
 
-    /** Solo para pruebas: casi instantáneo y sin ninguna protección real. */
+    /** Tests only: nearly instant, with no real protection. */
     public static final ParametrosArgon2 PRUEBAS = new ParametrosArgon2(64, 1, 1);
 
     public ParametrosArgon2 {

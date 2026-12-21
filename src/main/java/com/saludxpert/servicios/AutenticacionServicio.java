@@ -24,8 +24,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Inicio de sesión y cambio de contraseña. Reemplaza el login de la v1, que decidía el rol por el
- * sufijo del correo, respondía distinto según el correo existiera o no, y no limitaba intentos.
+ * Login and password change. Replaces v1's login, which derived the role from
+ * the email suffix, answered differently depending on whether the email
+ * existed, and did not limit attempts.
  */
 public final class AutenticacionServicio {
 
@@ -41,6 +42,16 @@ public final class AutenticacionServicio {
     private final AuditoriaServicio auditoria;
     private final Clock reloj;
 
+    /**
+     * @param usuarios        account storage
+     * @param pacientes       patient profiles (to resolve the session profile id)
+     * @param doctores        doctor profiles
+     * @param recepcionistas  receptionist profiles
+     * @param passwords       hashing service
+     * @param politica        lockout policy
+     * @param auditoria       audit trail
+     * @param reloj           clock used for lockout windows and timestamps
+     */
     public AutenticacionServicio(final UsuarioRepositorio usuarios, final PacienteRepositorio pacientes,
             final DoctorRepositorio doctores, final RecepcionistaRepositorio recepcionistas,
             final PasswordService passwords, final PoliticaBloqueo politica, final AuditoriaServicio auditoria,
@@ -56,10 +67,17 @@ public final class AutenticacionServicio {
     }
 
     /**
-     * Inicia sesión.
+     * Logs in. Unknown, malformed email, deactivated account and wrong password
+     * all produce the same generic error, and a fake verification runs when the
+     * email does not exist so the response time does not reveal registered
+     * emails. Five failed attempts lock the account for the policy duration.
      *
-     * @throws CredencialesInvalidasException correo desconocido, malformado, cuenta desactivada o contraseña incorrecta
-     * @throws CuentaBloqueadaException la cuenta está bloqueada y la contraseña es la correcta
+     * @param correoTexto email typed by the user
+     * @param password    plain-text password
+     * @return the new session
+     * @throws CredencialesInvalidasException unknown or malformed email, deactivated
+     *         account, or wrong password
+     * @throws CuentaBloqueadaException if the account is locked and the password is correct
      */
     public Sesion iniciarSesion(final String correoTexto, final String password) {
         final LocalDateTime ahora = LocalDateTime.now(reloj);
@@ -83,7 +101,7 @@ public final class AutenticacionServicio {
                         "cuenta bloqueada");
                 throw new CuentaBloqueadaException(usuario.bloqueadoHasta());
             }
-            // Mientras está bloqueada no se suman intentos: el bloqueo no se alarga por insistir.
+            // While locked no attempts are added: insisting does not extend the lock.
             throw new CredencialesInvalidasException();
         }
         if (!correcta) {
@@ -101,10 +119,16 @@ public final class AutenticacionServicio {
     }
 
     /**
-     * Cambia la contraseña de quien tiene la sesión. Una contraseña actual incorrecta cuenta como
-     * intento fallido, para que una sesión abandonada no sirva para adivinar la clave.
+     * Changes the password of the session owner. A wrong current password counts
+     * as a failed attempt, so an abandoned session cannot be used to guess it.
      *
-     * @return la sesión actualizada (ya sin la obligación de cambiar contraseña)
+     * @param sesion caller session
+     * @param actual current password
+     * @param nueva  new password (validated by {@link PoliticaPassword})
+     * @return the updated session (no longer flagged to change password)
+     * @throws ValidacionException if the current password is wrong, the new one
+     *         breaks the policy, or it equals the current one
+     * @throws CuentaBloqueadaException if the account is locked
      */
     public Sesion cambiarPassword(final Sesion sesion, final String actual, final String nueva) {
         sesion.exigir(Permiso.CAMBIAR_PROPIA_PASSWORD);
@@ -131,8 +155,8 @@ public final class AutenticacionServicio {
     }
 
     /**
-     * Si el hash se hizo con parámetros más débiles que los actuales, aprovecha que ahora se conoce la
-     * contraseña para reemplazarlo por uno nuevo. Si falla, no interrumpe el inicio de sesión.
+     * If the stored hash used weaker parameters than the current ones, replaces
+     * it now that the password is known. A failure does not interrupt the login.
      */
     private void actualizarHashSiHaceFalta(final Usuario usuario, final String password) {
         try {
@@ -144,6 +168,7 @@ public final class AutenticacionServicio {
         }
     }
 
+    /** Looks up the account; a malformed email counts as unknown. */
     private Optional<Usuario> buscar(final String correoTexto) {
         try {
             return usuarios.buscarPorCorreo(Correo.de(correoTexto));
@@ -154,13 +179,13 @@ public final class AutenticacionServicio {
 
     private void registrarIntentoFallido(final Usuario usuario, final LocalDateTime ahora) {
         if (usuario.bloqueadoHasta() != null) {
-            // Había un bloqueo ya vencido: se empieza a contar de cero.
+            // An already expired lock existed: counting starts from zero.
             usuarios.reiniciarIntentos(usuario.id());
         }
         usuarios.registrarIntentoFallido(usuario.id(), politica.maxIntentos(), ahora.plus(politica.duracion()));
     }
 
-    /** Id del paciente, doctor o recepcionista de la cuenta; null para el administrador. */
+    /** Id of the account's patient, doctor or receptionist profile; null for the administrator. */
     private Long resolverPerfil(final Usuario usuario) {
         final Optional<Long> perfil = switch (usuario.rol()) {
             case PACIENTE -> pacientes.buscarPorUsuarioId(usuario.id()).map(Paciente::id);

@@ -14,9 +14,10 @@ import com.saludxpert.seguridad.Sesion;
 import java.util.List;
 
 /**
- * Consulta y edición del personal por el administrador. Las altas están en {@link RegistroServicio} y la
- * activación, desactivación y restablecimiento de contraseña en {@link CuentasServicio}. La cédula y el correo
- * no se pueden cambiar: identifican a la persona.
+ * Administrator listing and editing of staff. Account creation is in
+ * {@link RegistroServicio} and activation, deactivation and password resets are
+ * in {@link CuentasServicio}. Cedula and email cannot be changed: they identify
+ * the person.
  */
 public final class PersonalServicio {
 
@@ -25,6 +26,12 @@ public final class PersonalServicio {
     private final EspecialidadRepositorio especialidades;
     private final AuditoriaServicio auditoria;
 
+    /**
+     * @param doctores       doctor profiles
+     * @param recepcionistas receptionist profiles
+     * @param especialidades specialty catalog (validates the chosen specialty)
+     * @param auditoria      audit trail
+     */
     public PersonalServicio(final DoctorRepositorio doctores, final RecepcionistaRepositorio recepcionistas,
             final EspecialidadRepositorio especialidades, final AuditoriaServicio auditoria) {
         this.doctores = doctores;
@@ -33,27 +40,53 @@ public final class PersonalServicio {
         this.auditoria = auditoria;
     }
 
-    /** Todos los doctores, también los desactivados. */
+    /**
+     * @param admin administrator session
+     * @return every doctor, deactivated ones included
+     */
     public List<Doctor> doctores(final Sesion admin) {
         admin.exigir(Permiso.GESTIONAR_DOCTORES);
         return doctores.listar();
     }
 
+    /**
+     * @param admin administrator session
+     * @param texto name fragment
+     * @return matching doctors, deactivated ones included
+     */
     public List<Doctor> buscarDoctores(final Sesion admin, final String texto) {
         admin.exigir(Permiso.GESTIONAR_DOCTORES);
         return doctores.buscar(texto);
     }
 
+    /**
+     * @param admin administrator session
+     * @return every receptionist, deactivated ones included
+     */
     public List<Recepcionista> recepcionistas(final Sesion admin) {
         admin.exigir(Permiso.GESTIONAR_RECEPCIONISTAS);
         return recepcionistas.listar();
     }
 
+    /**
+     * @param admin administrator session
+     * @param texto name fragment
+     * @return matching receptionists
+     */
     public List<Recepcionista> buscarRecepcionistas(final Sesion admin, final String texto) {
         admin.exigir(Permiso.GESTIONAR_RECEPCIONISTAS);
         return recepcionistas.buscar(texto);
     }
 
+    /**
+     * Updates a doctor's editable data.
+     *
+     * @param admin    administrator session
+     * @param doctorId doctor id
+     * @param cambios  new values
+     * @return the updated doctor
+     * @throws ValidacionException if the doctor or the chosen specialty does not exist
+     */
     public Doctor actualizarDoctor(final Sesion admin, final long doctorId, final CambiosDoctor cambios) {
         admin.exigir(Permiso.GESTIONAR_DOCTORES);
         if (especialidades.buscarPorId(cambios.especialidadId()).isEmpty()) {
@@ -66,6 +99,15 @@ public final class PersonalServicio {
         return doctores.buscarPorId(doctorId).orElseThrow(() -> new IllegalStateException("El doctor no se encuentra."));
     }
 
+    /**
+     * Updates a receptionist's editable data.
+     *
+     * @param admin            administrator session
+     * @param recepcionistaId  receptionist id
+     * @param cambios          new values
+     * @return the updated receptionist
+     * @throws ValidacionException if the receptionist does not exist
+     */
     public Recepcionista actualizarRecepcionista(final Sesion admin, final long recepcionistaId,
             final CambiosRecepcionista cambios) {
         admin.exigir(Permiso.GESTIONAR_RECEPCIONISTAS);

@@ -1,8 +1,11 @@
 package com.saludxpert.seguridad;
 
-/** Acciones que se pueden permitir o negar según el rol. Ver {@link Autorizacion}. */
+/**
+ * Actions that can be allowed or denied depending on the role. See
+ * {@link Autorizacion}.
+ */
 public enum Permiso {
-    // Paciente
+    // Patient
     AGENDAR_CITA_PROPIA,
     VER_CITAS_PROPIAS,
     CANCELAR_CITA_PROPIA,
@@ -13,22 +16,22 @@ public enum Permiso {
     VER_AGENDA_PROPIA,
     ATENDER_CITAS,
     VER_FICHA_CLINICA_DE_SUS_PACIENTES,
-    // Recepción
+    // Reception
     VER_TODAS_LAS_CITAS,
     AGENDAR_PARA_PACIENTES,
     CANCELAR_CUALQUIER_CITA,
     REPROGRAMAR_CUALQUIER_CITA,
     BUSCAR_PACIENTES,
     VER_FICHA_BASICA_PACIENTES,
-    // Administración
+    // Administration
     GESTIONAR_DOCTORES,
     GESTIONAR_RECEPCIONISTAS,
     GESTIONAR_ESPECIALIDADES,
     GESTIONAR_HORARIOS,
     GESTIONAR_CUENTAS,
     VER_AUDITORIA,
-    // Todos los roles con perfil
+    // Every role with a profile
     EDITAR_PERFIL_PROPIO,
-    // Todos
+    // Everyone
     CAMBIAR_PROPIA_PASSWORD
 }

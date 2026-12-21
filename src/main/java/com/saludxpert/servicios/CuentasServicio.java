@@ -18,8 +18,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * Administración de cuentas. Las cuentas no se borran: se desactivan, así el historial de
- * citas y la auditoría siguen teniendo sentido.
+ * Account administration. Accounts are never deleted: they are deactivated, so
+ * the appointment history and the audit trail keep making sense.
  */
 public final class CuentasServicio {
 
@@ -33,6 +33,15 @@ public final class CuentasServicio {
     private final CentroRepositorio centro;
     private final Clock reloj;
 
+    /**
+     * @param usuarios  account storage
+     * @param passwords hashing service
+     * @param auditoria audit trail
+     * @param doctores  doctor profiles (to count unattended appointments)
+     * @param citas     appointment storage
+     * @param centro    center configuration (time zone for "today")
+     * @param reloj     clock
+     */
     public CuentasServicio(final UsuarioRepositorio usuarios, final PasswordService passwords,
             final AuditoriaServicio auditoria, final DoctorRepositorio doctores, final CitaRepositorio citas,
             final CentroRepositorio centro, final Clock reloj) {
@@ -46,10 +55,16 @@ public final class CuentasServicio {
     }
 
     /**
-     * Desactiva una cuenta: la persona deja de poder iniciar sesión (y, si es doctor, de recibir citas).
+     * Deactivates an account: the person can no longer log in (and, if a doctor,
+     * receives no new appointments). The last active administrator cannot be
+     * deactivated, nor can the caller deactivate themselves.
      *
-     * @return si es un doctor, cuántas citas pendientes o en curso tenía de hoy en adelante, que habrá que
-     *         reprogramar o cancelar; 0 en cualquier otro caso
+     * @param admin     administrator session
+     * @param usuarioId account to deactivate
+     * @return for a doctor, how many pending or in-progress appointments from
+     *         today on remain (they must be rescheduled or cancelled); 0 otherwise
+     * @throws ValidacionException if the account does not exist, is the caller's
+     *         own, or is the last active administrator
      */
     public int desactivar(final Sesion admin, final long usuarioId) {
         admin.exigir(Permiso.GESTIONAR_CUENTAS);
@@ -65,6 +80,13 @@ public final class CuentasServicio {
         return citasSinAtender(objetivo);
     }
 
+    /**
+     * Reactivates a deactivated account and clears its lockout.
+     *
+     * @param admin     administrator session
+     * @param usuarioId account to reactivate
+     * @throws ValidacionException if the account does not exist
+     */
     public void reactivar(final Sesion admin, final long usuarioId) {
         admin.exigir(Permiso.GESTIONAR_CUENTAS);
         existente(usuarioId);
@@ -74,9 +96,14 @@ public final class CuentasServicio {
     }
 
     /**
-     * Asigna una contraseña temporal a otra cuenta (por ejemplo, si alguien la olvidó). Se devuelve una
-     * sola vez; la persona deberá cambiarla al entrar. Para la cuenta propia se usa
-     * {@link AutenticacionServicio#cambiarPassword}.
+     * Assigns a temporary password to another account (for example, if it was
+     * forgotten). It is returned once and the person must change it on login.
+     * For one's own account use {@link AutenticacionServicio#cambiarPassword}.
+     *
+     * @param admin     administrator session
+     * @param usuarioId account whose password is reset
+     * @return the temporary password, to be shown once
+     * @throws ValidacionException if the account does not exist or it is the caller's own
      */
     public String restablecerPassword(final Sesion admin, final long usuarioId) {
         admin.exigir(Permiso.GESTIONAR_CUENTAS);
@@ -91,6 +118,7 @@ public final class CuentasServicio {
         return temporal;
     }
 
+    /** Appointments left unattended by a doctor from today on (0 for other roles). */
     private int citasSinAtender(final Usuario objetivo) {
         if (objetivo.rol() != Rol.DOCTOR) {
             return 0;

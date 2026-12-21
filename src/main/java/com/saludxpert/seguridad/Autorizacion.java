@@ -8,11 +8,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Qué puede hacer cada rol. Es la única tabla de permisos del sistema: si hay que
- * cambiar quién puede qué, se cambia aquí.
+ * What each role may do. It is the only permission table in the system: if who
+ * can do what must change, it changes here.
  *
- * <p>Se aplica el mínimo privilegio: el administrador gestiona al personal pero no ve
- * datos de pacientes, y recepción ve datos básicos pero no clínicos.
+ * <p>Least privilege applies: the administrator manages staff but cannot see
+ * patient data, and reception sees basic but not clinical data.
  */
 public final class Autorizacion {
 
@@ -56,10 +56,19 @@ public final class Autorizacion {
     private Autorizacion() {
     }
 
+    /**
+     * @param rol     role to check
+     * @param permiso permission requested
+     * @return true if the role has that permission
+     */
     public static boolean puede(final Rol rol, final Permiso permiso) {
         return MATRIZ.get(rol).contains(permiso);
     }
 
+    /**
+     * @param rol role
+     * @return an unmodifiable view of the permissions granted to that role
+     */
     public static Set<Permiso> permisosDe(final Rol rol) {
         return Collections.unmodifiableSet(MATRIZ.get(rol));
     }

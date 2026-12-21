@@ -7,8 +7,9 @@ import com.saludxpert.seguridad.Sesion;
 import java.util.List;
 
 /**
- * Búsqueda de pacientes para recepción. Solo devuelve datos básicos ({@link DatosBasicos}), nunca información
- * clínica, y exige un texto mínimo y limita los resultados para que no se pueda volcar la lista completa.
+ * Patient search for reception. It only returns basic data ({@link DatosBasicos}),
+ * never clinical information, and requires a minimum text and caps the results
+ * so the full list cannot be dumped.
  */
 public final class PacienteServicio {
 
@@ -17,13 +18,21 @@ public final class PacienteServicio {
 
     private final PacienteRepositorio pacientes;
 
+    /**
+     * @param pacientes patient profiles
+     */
     public PacienteServicio(final PacienteRepositorio pacientes) {
         this.pacientes = pacientes;
     }
 
     /**
-     * Busca por nombre completo o, si el texto son solo números, por cédula (completa o parcial). Devuelve como
-     * máximo {@value #LIMITE_RESULTADOS} resultados.
+     * Searches by full name or, if the text is only digits, by cedula (complete
+     * or partial). Returns at most {@value #LIMITE_RESULTADOS} results.
+     *
+     * @param sesion caller session (reception)
+     * @param texto  search text of at least {@value #TEXTO_MINIMO} characters
+     * @return matching patients as basic data
+     * @throws ValidacionException if the text is too short
      */
     public List<DatosBasicos> buscar(final Sesion sesion, final String texto) {
         sesion.exigir(Permiso.BUSCAR_PACIENTES);

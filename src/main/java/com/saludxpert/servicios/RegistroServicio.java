@@ -28,9 +28,10 @@ import com.saludxpert.seguridad.Sesion;
 import java.util.function.Function;
 
 /**
- * Alta de cuentas. Cuenta y perfil se crean juntos o no se crea nada (a diferencia de la v1, que
- * podía dejar uno sin el otro). El rol lo fija el sistema: nadie puede registrarse como doctor,
- * recepcionista o administrador por su cuenta, ni siquiera usando un correo con cierto sufijo.
+ * Account creation. Account and profile are created together or not at all
+ * (unlike v1, which could leave one without the other). The role is fixed by the
+ * system: nobody can register as doctor, receptionist or administrator on their
+ * own, not even by using an email with a certain suffix.
  */
 public final class RegistroServicio {
 
@@ -45,6 +46,16 @@ public final class RegistroServicio {
     private final PasswordService passwords;
     private final AuditoriaServicio auditoria;
 
+    /**
+     * @param jdbc           transactions (account + profile are atomic)
+     * @param usuarios       account storage
+     * @param pacientes      patient profiles
+     * @param doctores       doctor profiles
+     * @param recepcionistas receptionist profiles
+     * @param especialidades specialty catalog
+     * @param passwords      hashing service
+     * @param auditoria      audit trail
+     */
     public RegistroServicio(final Jdbc jdbc, final UsuarioRepositorio usuarios, final PacienteRepositorio pacientes,
             final DoctorRepositorio doctores, final RecepcionistaRepositorio recepcionistas,
             final EspecialidadRepositorio especialidades, final PasswordService passwords,
@@ -63,9 +74,14 @@ public final class RegistroServicio {
     }
 
     /**
-     * Autorregistro de un paciente desde la pantalla de registro (sin sesión).
+     * Patient self-registration from the registration screen (no session).
      *
-     * @throws ValidacionException dato inválido, contraseña débil, o correo o cédula ya registrados
+     * @param correoTexto email chosen by the patient
+     * @param password    plain-text password (validated by the policy)
+     * @param datos       validated profile data
+     * @return the created patient profile
+     * @throws ValidacionException on invalid data, weak password, or an email or
+     *         cedula already registered
      */
     public Paciente registrarPaciente(final String correoTexto, final String password, final NuevoPaciente datos) {
         final Correo correo = Correo.de(correoTexto);
@@ -86,7 +102,15 @@ public final class RegistroServicio {
         return creado.perfil();
     }
 
-    /** Alta de un doctor por el administrador, con contraseña temporal. */
+    /**
+     * Creates a doctor account with a temporary password (administrator only).
+     *
+     * @param admin       administrator session
+     * @param correoTexto email of the new doctor
+     * @param datos       validated profile data
+     * @return the created profile, account and one-time temporary password
+     * @throws ValidacionException if the email is taken or the specialty does not exist
+     */
     public CuentaCreada<Doctor> registrarDoctor(final Sesion admin, final String correoTexto, final NuevoDoctor datos) {
         admin.exigir(Permiso.GESTIONAR_DOCTORES);
         if (especialidades.buscarPorId(datos.especialidadId()).isEmpty()) {
@@ -95,7 +119,15 @@ public final class RegistroServicio {
         return crearPersonal(admin, correoTexto, Rol.DOCTOR, id -> doctores.insertar(id, datos), "doctor");
     }
 
-    /** Alta de una recepcionista por el administrador, con contraseña temporal. */
+    /**
+     * Creates a receptionist account with a temporary password (administrator only).
+     *
+     * @param admin       administrator session
+     * @param correoTexto email of the new receptionist
+     * @param datos       validated profile data
+     * @return the created profile, account and one-time temporary password
+     * @throws ValidacionException if the email is taken
+     */
     public CuentaCreada<Recepcionista> registrarRecepcionista(final Sesion admin, final String correoTexto,
             final NuevaRecepcionista datos) {
         admin.exigir(Permiso.GESTIONAR_RECEPCIONISTAS);
@@ -103,6 +135,7 @@ public final class RegistroServicio {
                 "recepcionista");
     }
 
+    /** Shared staff-creation path: account with temporary password + profile, atomically. */
     private <T> CuentaCreada<T> crearPersonal(final Sesion admin, final String correoTexto, final Rol rol,
             final Function<Long, T> crearPerfil, final String descripcion) {
         final Correo correo = Correo.de(correoTexto);
@@ -119,6 +152,7 @@ public final class RegistroServicio {
         return new CuentaCreada<>(creado.perfil(), creado.cuenta(), temporal);
     }
 
+    /** Translates a duplicate-key error into the user-facing validation message. */
     private static <T> T crear(final java.util.function.Supplier<T> alta) {
         try {
             return alta.get();

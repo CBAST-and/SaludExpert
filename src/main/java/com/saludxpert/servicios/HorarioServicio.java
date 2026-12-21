@@ -24,9 +24,10 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Configuración del centro: reglas de agendamiento, horario semanal, días cerrados y horario propio de
- * cada doctor. Todo se guarda en la base de datos y lo edita el administrador; así cada centro médico
- * adapta el sistema a su realidad sin tocar el código. Cualquier persona con sesión puede consultarlo.
+ * Center configuration: scheduling rules, weekly schedule, closed days and each
+ * doctor's own schedule. Everything is stored in the database and edited by the
+ * administrator, so every medical center adapts the system to its reality
+ * without touching code. Anyone with a session can read it.
  */
 public final class HorarioServicio {
 
@@ -37,6 +38,14 @@ public final class HorarioServicio {
     private final AuditoriaServicio auditoria;
     private final Clock reloj;
 
+    /**
+     * @param centro        center configuration, schedule and closed days
+     * @param horarioDoctor per-doctor schedules
+     * @param doctores      doctor profiles
+     * @param citas         appointment storage
+     * @param auditoria     audit trail
+     * @param reloj         clock (converted to the center's time zone where needed)
+     */
     public HorarioServicio(final CentroRepositorio centro, final HorarioDoctorRepositorio horarioDoctor,
             final DoctorRepositorio doctores, final CitaRepositorio citas, final AuditoriaServicio auditoria,
             final Clock reloj) {
@@ -48,34 +57,57 @@ public final class HorarioServicio {
         this.reloj = reloj;
     }
 
-    // ------------------------------------------------------------------ consulta (cualquier sesión)
+    // ------------------------------------------------------------------ read (any session)
 
+    /**
+     * @param sesion caller session
+     * @return the current center configuration
+     */
     public ConfiguracionCentro configuracion(final Sesion sesion) {
         Objects.requireNonNull(sesion, "sesion").exigirContrasenaDefinitiva();
         return centro.obtenerConfiguracion();
     }
 
+    /**
+     * @param sesion caller session
+     * @return the center's weekly schedule
+     */
     public List<TramoHorario> horarioCentro(final Sesion sesion) {
         Objects.requireNonNull(sesion, "sesion").exigirContrasenaDefinitiva();
         return centro.listarHorario();
     }
 
-    /** Horario propio del doctor; vacío si atiende en el horario del centro. */
+    /**
+     * @param sesion   caller session
+     * @param doctorId doctor id
+     * @return the doctor's own schedule; empty if they work the center schedule
+     */
     public List<TramoHorario> horarioDoctor(final Sesion sesion, final long doctorId) {
         Objects.requireNonNull(sesion, "sesion").exigirContrasenaDefinitiva();
         return horarioDoctor.listar(doctorId);
     }
 
+    /**
+     * @param sesion caller session
+     * @param desde  first day (inclusive)
+     * @param hasta  last day (inclusive)
+     * @return closed days in that range
+     */
     public List<DiaCerrado> diasCerrados(final Sesion sesion, final LocalDate desde, final LocalDate hasta) {
         Objects.requireNonNull(sesion, "sesion").exigirContrasenaDefinitiva();
         return centro.listarDiasCerrados(desde, hasta);
     }
 
-    // ------------------------------------------------------------------ edición (administrador)
+    // ------------------------------------------------------------------ edit (administrator)
 
     /**
-     * Cambia las reglas de agendamiento. La duración de la franja no se puede cambiar mientras haya
-     * citas pendientes o en curso, porque las citas no guardan su duración y se podrían solapar.
+     * Changes the scheduling rules. The slot length cannot change while there
+     * are pending or in-progress appointments, because appointments do not store
+     * their duration and could overlap.
+     *
+     * @param admin administrator session
+     * @param nueva validated new configuration
+     * @throws ValidacionException if the slot length changes with active appointments
      */
     public void actualizarConfiguracion(final Sesion admin, final ConfiguracionCentro nueva) {
         admin.exigir(Permiso.GESTIONAR_HORARIOS);
@@ -91,7 +123,14 @@ public final class HorarioServicio {
         auditoria.registrar(admin.usuarioId(), AccionAuditoria.CAMBIO_CONFIGURACION_CENTRO, "centro", 1L, null);
     }
 
-    /** Reemplaza el horario semanal del centro. Debe tener al menos un tramo y no solapar tramos del mismo día. */
+    /**
+     * Replaces the center's weekly schedule. It must have at least one shift and
+     * no overlapping shifts on the same day.
+     *
+     * @param admin  administrator session
+     * @param tramos new shifts
+     * @throws ValidacionException if the list is empty or has overlaps
+     */
     public void establecerHorarioCentro(final Sesion admin, final List<TramoHorario> tramos) {
         admin.exigir(Permiso.GESTIONAR_HORARIOS);
         if (tramos == null || tramos.isEmpty()) {
@@ -103,8 +142,15 @@ public final class HorarioServicio {
     }
 
     /**
-     * Fija el horario propio de un doctor. Cada tramo debe estar dentro del horario del centro ese día.
-     * Una lista vacía quita el horario propio: el doctor vuelve a atender en el horario del centro.
+     * Sets a doctor's own schedule. Each shift must lie inside the center
+     * schedule for that day. An empty list removes the own schedule: the doctor
+     * works the center schedule again.
+     *
+     * @param admin    administrator session
+     * @param doctorId doctor id
+     * @param tramos   new shifts (null is treated as empty)
+     * @throws ValidacionException if the doctor does not exist, shifts overlap,
+     *         or a shift falls outside the center schedule
      */
     public void establecerHorarioDoctor(final Sesion admin, final long doctorId, final List<TramoHorario> tramos) {
         admin.exigir(Permiso.GESTIONAR_HORARIOS);
@@ -125,9 +171,14 @@ public final class HorarioServicio {
     }
 
     /**
-     * Cierra un día (feriado, mantenimiento...).
+     * Closes a day (holiday, maintenance...).
      *
-     * @return cuántas citas activas ya había ese día: recepción debe avisar a esos pacientes
+     * @param admin  administrator session
+     * @param fecha  day to close (not in the past)
+     * @param motivo reason
+     * @return how many active appointments already existed that day: reception
+     *         must warn those patients
+     * @throws ValidacionException if the date is in the past or already closed
      */
     public int cerrarDia(final Sesion admin, final LocalDate fecha, final String motivo) {
         admin.exigir(Permiso.GESTIONAR_HORARIOS);
@@ -146,6 +197,13 @@ public final class HorarioServicio {
                 .filter(c -> c.estado() != EstadoCita.CANCELADA).count();
     }
 
+    /**
+     * Reopens a previously closed day.
+     *
+     * @param admin administrator session
+     * @param fecha day to reopen
+     * @throws ValidacionException if that day was not closed
+     */
     public void reabrirDia(final Sesion admin, final LocalDate fecha) {
         admin.exigir(Permiso.GESTIONAR_HORARIOS);
         if (!centro.quitarDiaCerrado(fecha)) {
@@ -155,12 +213,14 @@ public final class HorarioServicio {
                 "reabierto " + fecha);
     }
 
-    // ------------------------------------------------------------------------------ utilidades
+    // ------------------------------------------------------------------------------ helpers
 
+    /** Today's date in the center's time zone. */
     private LocalDate hoy(final ConfiguracionCentro configuracion) {
         return LocalDateTime.ofInstant(reloj.instant(), configuracion.zonaHoraria()).toLocalDate();
     }
 
+    /** Rejects overlapping shifts among the given list. */
     private static void validarSinSolapes(final List<TramoHorario> tramos, final String de) {
         for (int i = 0; i < tramos.size(); i++) {
             for (int j = i + 1; j < tramos.size(); j++) {
@@ -172,6 +232,7 @@ public final class HorarioServicio {
         }
     }
 
+    /** Sorts by weekday and start time (the order the repositories expect). */
     private static List<TramoHorario> ordenados(final List<TramoHorario> tramos) {
         final List<TramoHorario> copia = new ArrayList<>(tramos);
         copia.sort(Comparator.comparing(TramoHorario::dia).thenComparing(TramoHorario::desde));

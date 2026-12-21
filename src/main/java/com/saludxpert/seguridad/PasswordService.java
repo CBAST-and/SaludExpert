@@ -11,12 +11,13 @@ import org.bouncycastle.crypto.generators.Argon2BytesGenerator;
 import org.bouncycastle.crypto.params.Argon2Parameters;
 
 /**
- * Crea y verifica hashes Argon2id (Bouncy Castle), en el formato estándar PHC:
- * {@code $argon2id$v=19$m=65536,t=3,p=1$<sal>$<hash>}.
+ * Creates and verifies Argon2id hashes (Bouncy Castle) in the standard PHC
+ * format: {@code $argon2id$v=19$m=65536,t=3,p=1$<salt>$<hash>}.
  *
- * <p>Argon2id es la primera opción de OWASP para guardar contraseñas: necesita mucha memoria, lo que
- * encarece los ataques con GPU. A diferencia de BCrypt (que usaba la v1), no corta la contraseña en
- * 72 bytes. Una prueba comprueba este código contra un vector de referencia del proyecto Argon2.
+ * <p>Argon2id is OWASP's first choice for storing passwords: it needs a lot of
+ * memory, which makes GPU attacks expensive. Unlike BCrypt (used by v1) it does
+ * not truncate the password at 72 bytes. A test checks this code against a
+ * reference vector from the Argon2 project.
  */
 public final class PasswordService {
 
@@ -29,10 +30,14 @@ public final class PasswordService {
     private final ParametrosArgon2 parametros;
     private volatile PasswordHash hashFalso;
 
+    /**
+     * @param parametros cost parameters to use for new hashes
+     */
     public PasswordService(final ParametrosArgon2 parametros) {
         this.parametros = Objects.requireNonNull(parametros, "parametros");
     }
 
+    /** @return a service with the production parameters */
     public static PasswordService produccion() {
         return new PasswordService(ParametrosArgon2.PRODUCCION);
     }
@@ -40,6 +45,13 @@ public final class PasswordService {
     private record Decodificado(ParametrosArgon2 parametros, byte[] sal, byte[] hash) {
     }
 
+    /**
+     * Hashes a password with a fresh random salt.
+     *
+     * @param password plain-text password (must not be empty)
+     * @return the Argon2id hash
+     * @throws IllegalArgumentException if the password is null or empty
+     */
     public PasswordHash hash(final String password) {
         if (password == null || password.isEmpty()) {
             throw new IllegalArgumentException("La contraseña no puede estar vacía.");
@@ -50,7 +62,14 @@ public final class PasswordService {
         return new PasswordHash(codificar(parametros, sal, resultado));
     }
 
-    /** Verifica con los parámetros guardados en el propio hash. Un hash ilegible simplemente no verifica. */
+    /**
+     * Verifies a password using the parameters stored in the hash itself. An
+     * unreadable hash simply does not verify.
+     *
+     * @param password plain-text candidate
+     * @param hash     stored hash
+     * @return true only if the password matches
+     */
     public boolean verificar(final String password, final PasswordHash hash) {
         if (password == null) {
             return false;
@@ -65,7 +84,13 @@ public final class PasswordService {
         return MessageDigest.isEqual(calculado, d.hash());
     }
 
-    /** ¿Este hash se hizo con parámetros distintos de los actuales (o es ilegible)? Conviene reemplazarlo. */
+    /**
+     * Whether this hash was made with different parameters than the current ones
+     * (or is unreadable). It should then be replaced.
+     *
+     * @param hash stored hash
+     * @return true if a rehash is advisable
+     */
     public boolean necesitaRehash(final PasswordHash hash) {
         try {
             final Decodificado d = decodificar(hash.valor());
@@ -76,8 +101,10 @@ public final class PasswordService {
     }
 
     /**
-     * Gasta el mismo tiempo que una verificación real. Se usa cuando el correo no existe, para que
-     * medir cuánto tarda el login no revele qué correos están registrados.
+     * Spends the same time as a real verification. Used when the email does not
+     * exist, so that measuring login time does not reveal which emails are registered.
+     *
+     * @param password candidate to check against a throwaway hash
      */
     public void verificarContraFalso(final String password) {
         PasswordHash falso = hashFalso;
@@ -101,6 +128,7 @@ public final class PasswordService {
         final byte[] entrada = password.getBytes(StandardCharsets.UTF_8);
         final byte[] salida = new byte[largo];
         generador.generateBytes(entrada, salida);
+        // Best-effort wipe of the plain-text copy in memory.
         Arrays.fill(entrada, (byte) 0);
         return salida;
     }

@@ -1,8 +1,15 @@
 package com.saludxpert.servicios;
 
-/** Ficha de un paciente. clinicos es null cuando quien la pide no tiene permiso para ver datos de salud. */
+/**
+ * A patient's record. {@code clinicos} is null when the requester has no
+ * permission to see health data.
+ *
+ * @param basicos  identification and contact data
+ * @param clinicos health data, or null if not allowed
+ */
 public record FichaPaciente(DatosBasicos basicos, DatosClinicos clinicos) {
 
+    /** @return true if the record includes health data */
     public boolean incluyeDatosClinicos() {
         return clinicos != null;
     }

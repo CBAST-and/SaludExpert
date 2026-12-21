@@ -10,7 +10,10 @@ import com.saludxpert.dominio.ValidacionException;
 import com.saludxpert.seguridad.Permiso;
 import com.saludxpert.seguridad.Sesion;
 
-/** Gestión del catálogo de especialidades por el administrador. Para consultarlo, ver {@link DirectorioServicio}. */
+/**
+ * Administrator management of the specialty catalog. To consult it, see
+ * {@link DirectorioServicio}.
+ */
 public final class EspecialidadServicio {
 
     private static final String ENTIDAD = "especialidades";
@@ -19,6 +22,11 @@ public final class EspecialidadServicio {
     private final DoctorRepositorio doctores;
     private final AuditoriaServicio auditoria;
 
+    /**
+     * @param especialidades specialty catalog
+     * @param doctores       doctor profiles (to block deleting a specialty in use)
+     * @param auditoria      audit trail
+     */
     public EspecialidadServicio(final EspecialidadRepositorio especialidades, final DoctorRepositorio doctores,
             final AuditoriaServicio auditoria) {
         this.especialidades = especialidades;
@@ -26,6 +34,14 @@ public final class EspecialidadServicio {
         this.auditoria = auditoria;
     }
 
+    /**
+     * Creates a specialty.
+     *
+     * @param admin administrator session
+     * @param datos validated name and description
+     * @return the created specialty
+     * @throws ValidacionException if the name already exists
+     */
     public Especialidad crear(final Sesion admin, final NuevaEspecialidad datos) {
         admin.exigir(Permiso.GESTIONAR_ESPECIALIDADES);
         final Especialidad creada;
@@ -38,6 +54,15 @@ public final class EspecialidadServicio {
         return creada;
     }
 
+    /**
+     * Updates name and description.
+     *
+     * @param admin administrator session
+     * @param id    specialty id
+     * @param datos new name and description
+     * @return the updated specialty
+     * @throws ValidacionException if it does not exist or another one already has that name
+     */
     public Especialidad editar(final Sesion admin, final long id, final NuevaEspecialidad datos) {
         admin.exigir(Permiso.GESTIONAR_ESPECIALIDADES);
         existente(id);
@@ -50,7 +75,13 @@ public final class EspecialidadServicio {
         return existente(id);
     }
 
-    /** No se puede eliminar una especialidad que todavía tiene doctores. */
+    /**
+     * Deletes a specialty. A specialty still used by doctors cannot be deleted.
+     *
+     * @param admin administrator session
+     * @param id    specialty id
+     * @throws ValidacionException if it does not exist or doctors still use it
+     */
     public void eliminar(final Sesion admin, final long id) {
         admin.exigir(Permiso.GESTIONAR_ESPECIALIDADES);
         existente(id);

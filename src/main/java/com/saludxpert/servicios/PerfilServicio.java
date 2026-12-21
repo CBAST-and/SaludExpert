@@ -12,10 +12,11 @@ import com.saludxpert.seguridad.Permiso;
 import com.saludxpert.seguridad.Sesion;
 
 /**
- * Edición del perfil propio. Cada persona edita solo lo suyo y solo lo que le corresponde: un paciente, su contacto
- * y sus datos de salud declarados; un doctor o una recepcionista, su teléfono. Los datos de identidad (nombre,
- * cédula, fecha de nacimiento) y los del personal los gestiona el administrador. La auditoría anota que hubo un
- * cambio, nunca los valores.
+ * Editing one's own profile. Each person edits only their own and only what
+ * corresponds to them: a patient, their contact and self-declared health data;
+ * a doctor or receptionist, their phone. Identity data (name, cedula, birth
+ * date) and staff data are managed by the administrator. The audit trail notes
+ * that a change happened, never the values.
  */
 public final class PerfilServicio {
 
@@ -26,6 +27,12 @@ public final class PerfilServicio {
     private final RecepcionistaRepositorio recepcionistas;
     private final AuditoriaServicio auditoria;
 
+    /**
+     * @param pacientes      patient profiles
+     * @param doctores       doctor profiles
+     * @param recepcionistas receptionist profiles
+     * @param auditoria      audit trail
+     */
     public PerfilServicio(final PacienteRepositorio pacientes, final DoctorRepositorio doctores,
             final RecepcionistaRepositorio recepcionistas, final AuditoriaServicio auditoria) {
         this.pacientes = pacientes;
@@ -34,7 +41,14 @@ public final class PerfilServicio {
         this.auditoria = auditoria;
     }
 
-    /** El paciente actualiza su contacto y sus datos de salud. Devuelve el perfil ya actualizado. */
+    /**
+     * The current patient updates their contact and health data.
+     *
+     * @param sesion  patient session
+     * @param cambios new values (null optional fields clear the stored ones)
+     * @return the updated profile
+     * @throws AccesoDenegadoException if the session is not a patient
+     */
     public Paciente actualizarPerfilPaciente(final Sesion sesion, final CambiosPerfilPaciente cambios) {
         sesion.exigir(Permiso.EDITAR_PERFIL_PROPIO);
         if (sesion.rol() != com.saludxpert.dominio.Rol.PACIENTE) {
@@ -46,7 +60,13 @@ public final class PerfilServicio {
         return pacientes.buscarPorId(id).orElseThrow(() -> new IllegalStateException("El paciente no se encuentra."));
     }
 
-    /** Cambia el teléfono propio (paciente, doctor o recepcionista). */
+    /**
+     * Changes one's own phone (patient, doctor or receptionist).
+     *
+     * @param sesion   caller session with a profile
+     * @param telefono new phone
+     * @throws AccesoDenegadoException if the account has no editable profile (administrator)
+     */
     public void cambiarMiTelefono(final Sesion sesion, final Telefono telefono) {
         sesion.exigir(Permiso.EDITAR_PERFIL_PROPIO);
         final long id = sesion.perfilIdObligatorio();

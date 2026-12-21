@@ -6,13 +6,14 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Reglas para contraseñas nuevas. La v1 solo exigía que no estuviera vacía.
- * Para cambiar una regla basta con editar esta clase.
+ * Rules for new passwords. v1 only required that they were not empty. To change
+ * a rule, edit this class.
  */
 public final class PoliticaPassword {
 
+    /** Minimum length in code points. */
     public static final int LONGITUD_MINIMA = 10;
-    /** Tope razonable: Argon2 no tiene el límite de 72 bytes de BCrypt, pero una clave enorme solo sirve para abusar. */
+    /** Reasonable cap: Argon2 lacks BCrypt's 72-byte limit, but a huge key only enables abuse. */
     public static final int LONGITUD_MAXIMA = 128;
 
     private static final Set<String> COMUNES = Set.of(
@@ -24,7 +25,13 @@ public final class PoliticaPassword {
     private PoliticaPassword() {
     }
 
-    /** @throws ValidacionException con un mensaje que explica qué falta */
+    /**
+     * Validates a new password.
+     *
+     * @param password plain-text password
+     * @param correo   owner's email, or null to skip the email check
+     * @throws ValidacionException with a message explaining what is missing
+     */
     public static void validar(final String password, final Correo correo) {
         if (password == null || password.isBlank()) {
             throw new ValidacionException("La contraseña es obligatoria.");

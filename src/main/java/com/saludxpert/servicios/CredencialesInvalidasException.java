@@ -1,13 +1,14 @@
 package com.saludxpert.servicios;
 
 /**
- * El correo o la contraseña no sirven. El mensaje es siempre el mismo, exista o no el correo,
- * para no revelar qué correos están registrados.
+ * The email or the password is not valid. The message is always the same,
+ * whether or not the email exists, so registered emails are not revealed.
  */
 public final class CredencialesInvalidasException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
+    /** Creates the exception with the generic credentials message. */
     public CredencialesInvalidasException() {
         super("Correo o contraseña incorrectos.");
     }

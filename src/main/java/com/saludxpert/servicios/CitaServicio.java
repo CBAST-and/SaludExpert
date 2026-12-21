@@ -30,14 +30,16 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Agendamiento y seguimiento de citas. Reemplaza a CitasDAO y a la lógica suelta de las pantallas de la v1.
+ * Booking and tracking of appointments. Replaces v1's CitasDAO and the loose
+ * appointment logic inside its screens.
  *
- * <p>Las reglas de horario (franjas, días cerrados, antelación, horario de cada doctor) salen de la
- * configuración del centro guardada en la base de datos, no del código. "Hoy" y "ahora" se calculan en la
- * zona horaria del centro.
+ * <p>Schedule rules (slots, closed days, lead time, each doctor's schedule) come
+ * from the center configuration stored in the database, not from code. "Today"
+ * and "now" are computed in the center's time zone.
  *
- * <p>Estados: pendiente pasa a en curso (el doctor, el día de la cita) o a cancelada; en curso pasa a
- * finalizada. Cada cambio se hace de forma condicional, para que dos personas actuando a la vez no se pisen.
+ * <p>States: pending goes to in progress (by the doctor, on the appointment day)
+ * or to cancelled; in progress goes to finished. Every change is conditional so
+ * two people acting at the same time do not overwrite each other.
  */
 public final class CitaServicio {
 
@@ -51,6 +53,15 @@ public final class CitaServicio {
     private final AuditoriaServicio auditoria;
     private final Clock reloj;
 
+    /**
+     * @param centro        center configuration and schedule
+     * @param horarioDoctor per-doctor schedules
+     * @param doctores      doctor profiles
+     * @param pacientes     patient profiles
+     * @param citas         appointment storage
+     * @param auditoria     audit trail
+     * @param reloj         clock (converted to the center's time zone where needed)
+     */
     public CitaServicio(final CentroRepositorio centro, final HorarioDoctorRepositorio horarioDoctor,
             final DoctorRepositorio doctores, final PacienteRepositorio pacientes, final CitaRepositorio citas,
             final AuditoriaServicio auditoria, final Clock reloj) {
@@ -63,9 +74,19 @@ public final class CitaServicio {
         this.reloj = reloj;
     }
 
-    // ----------------------------------------------------------------------------- disponibilidad
+    // ----------------------------------------------------------------------------- availability
 
-    /** Horas que se pueden reservar con ese doctor ese día. Lo usan pacientes y recepción al agendar. */
+    /**
+     * Hours that can be booked with that doctor on that day. Used by patients
+     * and reception when booking.
+     *
+     * @param sesion   caller session (must be able to book, for themselves or others)
+     * @param doctorId doctor whose availability is requested
+     * @param fecha    day
+     * @return bookable slot start times
+     * @throws AccesoDenegadoException if the session can neither book for itself nor for patients
+     * @throws ValidacionException     if the doctor does not exist or is inactive
+     */
     public List<LocalTime> franjasDisponibles(final Sesion sesion, final long doctorId, final LocalDate fecha) {
         if (!sesion.puede(Permiso.AGENDAR_CITA_PROPIA) && !sesion.puede(Permiso.AGENDAR_PARA_PACIENTES)) {
             throw new AccesoDenegadoException();
@@ -75,9 +96,20 @@ public final class CitaServicio {
         return Disponibilidad.franjasLibres(entrada(cfg, doctorId, fecha, ahora(cfg)));
     }
 
-    // ------------------------------------------------------------------------------------ agendar
+    // ------------------------------------------------------------------------------------ book
 
-    /** Un paciente agenda una cita para sí mismo. */
+    /**
+     * A patient books an appointment for themselves. The center's pending limit
+     * applies.
+     *
+     * @param sesion   patient session
+     * @param doctorId doctor to book
+     * @param fecha    day
+     * @param hora     slot start
+     * @param motivo   reason for the visit
+     * @return the booked appointment
+     * @throws ValidacionException if the pending limit is reached or the slot is not bookable
+     */
     public Cita agendarComoPaciente(final Sesion sesion, final long doctorId, final LocalDate fecha,
             final LocalTime hora, final String motivo) {
         sesion.exigir(Permiso.AGENDAR_CITA_PROPIA);
@@ -91,7 +123,19 @@ public final class CitaServicio {
         return reservar(sesion, pacienteId, doctorId, fecha, hora, motivo, cfg);
     }
 
-    /** Recepción agenda una cita para un paciente. Recepción no tiene límite de citas pendientes. */
+    /**
+     * Reception books an appointment for a patient. Reception has no pending
+     * limit.
+     *
+     * @param sesion     reception session
+     * @param pacienteId patient the appointment is for
+     * @param doctorId   doctor to book
+     * @param fecha      day
+     * @param hora       slot start
+     * @param motivo     reason for the visit
+     * @return the booked appointment
+     * @throws ValidacionException if the patient does not exist or the slot is not bookable
+     */
     public Cita agendarParaPaciente(final Sesion sesion, final long pacienteId, final long doctorId,
             final LocalDate fecha, final LocalTime hora, final String motivo) {
         sesion.exigir(Permiso.AGENDAR_PARA_PACIENTES);
@@ -101,6 +145,7 @@ public final class CitaServicio {
         return reservar(sesion, pacienteId, doctorId, fecha, hora, motivo, centro.obtenerConfiguracion());
     }
 
+    /** Shared booking path: validates the slot and audits the result. */
     private Cita reservar(final Sesion sesion, final long pacienteId, final long doctorId, final LocalDate fecha,
             final LocalTime hora, final String motivo, final ConfiguracionCentro cfg) {
         exigirDoctor(doctorId);
@@ -120,32 +165,57 @@ public final class CitaServicio {
         return cita;
     }
 
-    // ------------------------------------------------------------------------------- consultar
+    // ------------------------------------------------------------------------------- query
 
-    /** Las citas del paciente que tiene la sesión; nunca las de otros. */
+    /**
+     * The session owner's own appointments; never other patients'.
+     *
+     * @param sesion patient session
+     * @return the appointments, newest first
+     */
     public List<CitaDetalle> misCitas(final Sesion sesion) {
         sesion.exigir(Permiso.VER_CITAS_PROPIAS);
         return citas.listarPorPaciente(sesion.perfilIdObligatorio());
     }
 
-    /** La agenda del doctor que tiene la sesión un día concreto. */
+    /**
+     * The session doctor's agenda on one day.
+     *
+     * @param sesion doctor session
+     * @param fecha  day
+     * @return the appointments, by hour
+     */
     public List<CitaDetalle> agendaDelDoctor(final Sesion sesion, final LocalDate fecha) {
         sesion.exigir(Permiso.VER_AGENDA_PROPIA);
         return citas.listarPorDoctorYFecha(sesion.perfilIdObligatorio(), fecha);
     }
 
-    /** Todas las citas de un día (recepción). */
+    /**
+     * Every appointment of a day (reception view).
+     *
+     * @param sesion reception session
+     * @param fecha  day
+     * @return the appointments, by hour and doctor
+     */
     public List<CitaDetalle> citasDelDia(final Sesion sesion, final LocalDate fecha) {
         sesion.exigir(Permiso.VER_TODAS_LAS_CITAS);
         return citas.listarPorFecha(fecha);
     }
 
-    // ------------------------------------------------------------------------------- cancelar
+    // ------------------------------------------------------------------------------- cancel
 
     /**
-     * Cancela una cita pendiente. Un paciente solo puede cancelar las suyas y hasta cierto número de horas
-     * antes; un doctor, las suyas; recepción, cualquiera. Doctores y recepción pueden hacerlo en cualquier
-     * momento, pero deben indicar el motivo.
+     * Cancels a pending appointment. A patient can only cancel their own and
+     * only up to a number of hours before it; a doctor, their own; reception,
+     * any. Doctors and reception may do it at any time but must give a reason.
+     *
+     * @param sesion caller session
+     * @param citaId appointment to cancel
+     * @param motivo cancellation reason
+     * @throws ValidacionException if the appointment cannot be cancelled (state,
+     *         deadline) or a required reason is missing
+     * @throws AccesoDenegadoException if the session does not own the appointment
+     *         and has no role that allows touching it
      */
     public void cancelar(final Sesion sesion, final long citaId, final String motivo) {
         final boolean esPersonal = sesion.puede(Permiso.CANCELAR_CUALQUIER_CITA);
@@ -173,11 +243,22 @@ public final class CitaServicio {
                 esPersonal ? "por el personal" : esDoctor ? "por el doctor" : "por el paciente");
     }
 
-    // ------------------------------------------------------------------------------ reprogramar
+    // ------------------------------------------------------------------------------ reschedule
 
     /**
-     * Mueve una cita pendiente a otra fecha y hora, con las mismas reglas de disponibilidad que al agendar.
-     * Un paciente solo puede mover las suyas y hasta cierto número de horas antes de la cita original.
+     * Moves a pending appointment to another date and time, with the same
+     * availability rules as booking. A patient can only move their own and only
+     * up to a number of hours before the original appointment.
+     *
+     * @param sesion     caller session
+     * @param citaId     appointment to move
+     * @param nuevaFecha new date
+     * @param nuevaHora  new slot start
+     * @return the updated appointment
+     * @throws ValidacionException if it is not pending, the deadline passed, or
+     *         the new slot is not bookable
+     * @throws AccesoDenegadoException if the session does not own the appointment
+     *         and has no role that allows touching it
      */
     public Cita reprogramar(final Sesion sesion, final long citaId, final LocalDate nuevaFecha,
             final LocalTime nuevaHora) {
@@ -215,9 +296,17 @@ public final class CitaServicio {
         return citas.buscarPorId(cita.id()).orElseThrow(() -> new IllegalStateException("La cita no se encuentra."));
     }
 
-    // ---------------------------------------------------------------------------- atención (doctor)
+    // --------------------------------------------------------------------------- care (doctor)
 
-    /** El doctor empieza a atender una cita suya, el día de la cita. */
+    /**
+     * The doctor starts attending one of their appointments, on the
+     * appointment day.
+     *
+     * @param sesion doctor session
+     * @param citaId appointment to start
+     * @throws ValidacionException if it is not pending or is not today
+     * @throws AccesoDenegadoException if the appointment belongs to another doctor
+     */
     public void iniciarAtencion(final Sesion sesion, final long citaId) {
         sesion.exigir(Permiso.ATENDER_CITAS);
         final ConfiguracionCentro cfg = centro.obtenerConfiguracion();
@@ -231,7 +320,14 @@ public final class CitaServicio {
         }
     }
 
-    /** El doctor termina de atender una cita suya que estaba en curso. */
+    /**
+     * The doctor finishes attending one of their in-progress appointments.
+     *
+     * @param sesion doctor session
+     * @param citaId appointment to finish
+     * @throws ValidacionException if it is not in progress
+     * @throws AccesoDenegadoException if the appointment belongs to another doctor
+     */
     public void finalizarAtencion(final Sesion sesion, final long citaId) {
         sesion.exigir(Permiso.ATENDER_CITAS);
         final Cita cita = citaDelDoctor(sesion, citaId);
@@ -241,9 +337,9 @@ public final class CitaServicio {
         }
     }
 
-    // ------------------------------------------------------------------------------- utilidades
+    // ------------------------------------------------------------------------------- helpers
 
-    /** El doctor debe existir y tener la cuenta activa: a un doctor desactivado no se le agendan citas. */
+    /** The doctor must exist and be active: no appointments are booked with a deactivated doctor. */
     private void exigirDoctor(final long doctorId) {
         final Doctor doctor = doctores.buscarPorId(doctorId)
                 .orElseThrow(() -> new ValidacionException("El doctor no existe."));
@@ -252,6 +348,7 @@ public final class CitaServicio {
         }
     }
 
+    /** Checks the requested slot against the schedule rules and throws with the user-facing reason. */
     private void validarFranja(final ConfiguracionCentro cfg, final long doctorId, final LocalDate fecha,
             final LocalTime hora) {
         final Disponibilidad.Entrada entrada = entrada(cfg, doctorId, fecha, ahora(cfg));
@@ -260,6 +357,7 @@ public final class CitaServicio {
         });
     }
 
+    /** Collects everything {@link Disponibilidad} needs for one doctor and day. */
     private Disponibilidad.Entrada entrada(final ConfiguracionCentro cfg, final long doctorId, final LocalDate fecha,
             final LocalDateTime ahora) {
         final List<TramoHorario> delCentro = centro.listarHorario();
@@ -270,13 +368,15 @@ public final class CitaServicio {
         return new Disponibilidad.Entrada(fecha, cfg, delCentro, propio, delDoctor, cierre, ocupadas, ahora);
     }
 
+    /** Current date and time in the center's time zone. */
     private LocalDateTime ahora(final ConfiguracionCentro cfg) {
         return LocalDateTime.ofInstant(reloj.instant(), cfg.zonaHoraria());
     }
 
     /**
-     * Carga la cita si la sesión puede tocarla. Un paciente que pide una cita ajena o inexistente recibe el
-     * mismo error, para no revelar qué citas existen.
+     * Loads the appointment if the session may touch it. A patient asking for
+     * someone else's or a nonexistent appointment gets the same error, so which
+     * appointments exist is not revealed.
      */
     private Cita citaAccesible(final Sesion sesion, final long citaId, final boolean esPersonal) {
         final var encontrada = citas.buscarPorId(citaId);
@@ -287,11 +387,13 @@ public final class CitaServicio {
                 .orElseThrow(AccesoDenegadoException::new);
     }
 
+    /** Loads the appointment only if it belongs to the session doctor. */
     private Cita citaDelDoctor(final Sesion sesion, final long citaId) {
         return citas.buscarPorId(citaId).filter(c -> c.doctorId() == sesion.perfilIdObligatorio())
                 .orElseThrow(AccesoDenegadoException::new);
     }
 
+    /** Rejects a state change the domain does not allow, with a user-facing message. */
     private static void exigirTransicion(final Cita cita, final EstadoCita destino, final String verbo) {
         if (!cita.estado().puedePasarA(destino)) {
             throw new ValidacionException("No se puede " + verbo + " una cita que ya está "
@@ -299,7 +401,7 @@ public final class CitaServicio {
         }
     }
 
-    /** Un paciente solo puede cancelar o mover su cita con cierta antelación; pasada la hora, ya no. */
+    /** A patient can only cancel or move their appointment with some lead time, not after the deadline. */
     private void exigirPlazo(final ConfiguracionCentro cfg, final Cita cita, final String verbo) {
         final Duration faltan = Duration.between(ahora(cfg), LocalDateTime.of(cita.fecha(), cita.hora()));
         if (faltan.isNegative()) {

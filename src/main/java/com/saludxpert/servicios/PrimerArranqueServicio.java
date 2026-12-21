@@ -14,9 +14,9 @@ import com.saludxpert.seguridad.PasswordService;
 import com.saludxpert.seguridad.PoliticaPassword;
 
 /**
- * Creación del primer administrador. El esquema no trae ninguna cuenta ni contraseña conocida:
- * al primer arranque la aplicación muestra un asistente que llama a este servicio. Solo funciona
- * mientras no exista ningún administrador.
+ * Creation of the first administrator. The schema ships with no account and no
+ * known password: on first run the application shows a wizard that calls this
+ * service. It only works while no administrator exists.
  */
 public final class PrimerArranqueServicio {
 
@@ -25,6 +25,12 @@ public final class PrimerArranqueServicio {
     private final PasswordService passwords;
     private final AuditoriaServicio auditoria;
 
+    /**
+     * @param jdbc      transactions
+     * @param usuarios  account storage
+     * @param passwords hashing service
+     * @param auditoria audit trail
+     */
     public PrimerArranqueServicio(final Jdbc jdbc, final UsuarioRepositorio usuarios, final PasswordService passwords,
             final AuditoriaServicio auditoria) {
         this.jdbc = jdbc;
@@ -33,13 +39,20 @@ public final class PrimerArranqueServicio {
         this.auditoria = auditoria;
     }
 
-    /** ¿Todavía no hay ningún administrador? */
+    /** @return true while no administrator exists */
     public boolean necesitaConfiguracionInicial() {
         return usuarios.listarPorRol(Rol.ADMIN).isEmpty();
     }
 
     /**
-     * @throws ValidacionException si ya hay un administrador, el correo es inválido o la contraseña es débil
+     * Creates the first administrator account (checked again inside the
+     * transaction, so two concurrent starts cannot both create one).
+     *
+     * @param correoTexto administrator email
+     * @param password    administrator password (validated by the policy)
+     * @return the created account
+     * @throws ValidacionException if an administrator already exists, the email is
+     *         invalid or the password is weak
      */
     public Usuario crearPrimerAdministrador(final String correoTexto, final String password) {
         final Correo correo = Correo.de(correoTexto);

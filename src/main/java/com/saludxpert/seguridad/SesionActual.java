@@ -3,20 +3,30 @@ package com.saludxpert.seguridad;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Guarda la sesión de la persona que está usando la aplicación en este momento. */
+/**
+ * Holds the session of the person currently using the application. It is
+ * thread-safe because the UI may consult it from different threads.
+ */
 public final class SesionActual {
 
     private final AtomicReference<Sesion> actual = new AtomicReference<>();
 
+    /**
+     * @param sesion the session to make current
+     */
     public void iniciar(final Sesion sesion) {
         actual.set(sesion);
     }
 
+    /** @return the current session, or empty if nobody is logged in */
     public Optional<Sesion> obtener() {
         return Optional.ofNullable(actual.get());
     }
 
-    /** @throws AccesoDenegadoException si no hay sesión iniciada */
+    /**
+     * @return the current session
+     * @throws AccesoDenegadoException if nobody is logged in
+     */
     public Sesion requerida() {
         final Sesion sesion = actual.get();
         if (sesion == null) {
@@ -25,6 +35,7 @@ public final class SesionActual {
         return sesion;
     }
 
+    /** Clears the current session (logout). */
     public void cerrar() {
         actual.set(null);
     }

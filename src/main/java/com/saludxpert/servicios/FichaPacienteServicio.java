@@ -10,13 +10,14 @@ import com.saludxpert.seguridad.Permiso;
 import com.saludxpert.seguridad.Sesion;
 
 /**
- * Acceso a la ficha de un paciente, con mínimo privilegio:
+ * Access to a patient's record, with least privilege:
  * <ul>
- *   <li>el paciente ve la suya completa;</li>
- *   <li>un doctor ve la ficha completa solo si tiene una cita no cancelada con ese paciente, y cada
- *       consulta queda registrada antes de entregar los datos;</li>
- *   <li>recepción ve solo los datos básicos;</li>
- *   <li>el administrador no ve datos de pacientes.</li>
+ *   <li>the patient sees their own, complete;</li>
+ *   <li>a doctor sees the complete record only if they have a non-cancelled
+ *       appointment with that patient, and every read is recorded before the
+ *       data is delivered;</li>
+ *   <li>reception sees only the basic data;</li>
+ *   <li>the administrator sees no patient data.</li>
  * </ul>
  */
 public final class FichaPacienteServicio {
@@ -27,6 +28,11 @@ public final class FichaPacienteServicio {
     private final CitaRepositorio citas;
     private final AuditoriaServicio auditoria;
 
+    /**
+     * @param pacientes patient profiles
+     * @param citas     appointment storage (doctor-patient relationship)
+     * @param auditoria audit trail
+     */
     public FichaPacienteServicio(final PacienteRepositorio pacientes, final CitaRepositorio citas,
             final AuditoriaServicio auditoria) {
         this.pacientes = pacientes;
@@ -35,8 +41,15 @@ public final class FichaPacienteServicio {
     }
 
     /**
-     * @throws AccesoDenegadoException si la sesión no puede ver esa ficha (un doctor sin cita con el paciente
-     *         recibe el mismo error exista o no el paciente)
+     * Returns the record the session is allowed to see.
+     *
+     * @param sesion     caller session
+     * @param pacienteId patient whose record is requested
+     * @return the record, with clinical data only when allowed
+     * @throws AccesoDenegadoException if the session cannot see that record (a
+     *         doctor without an appointment gets the same error whether or not
+     *         the patient exists)
+     * @throws ValidacionException if the patient does not exist and the requester is allowed to know
      */
     public FichaPaciente ver(final Sesion sesion, final long pacienteId) {
         return switch (sesion.rol()) {
@@ -61,7 +74,7 @@ public final class FichaPacienteServicio {
             throw new AccesoDenegadoException();
         }
         final Paciente paciente = existente(pacienteId);
-        // Si no se puede dejar constancia del acceso, no se entregan los datos.
+        // If the access cannot be recorded, the data is not delivered.
         auditoria.registrarObligatorio(sesion.usuarioId(), AccionAuditoria.CONSULTA_FICHA_CLINICA, ENTIDAD,
                 pacienteId, null);
         return completa(paciente);
