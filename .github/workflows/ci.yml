@@ -4,6 +4,10 @@ on:
   push:
     branches: [master, refactor/v2]
   pull_request:
+  # Dependency scanning is slow (NVD sync), so it runs weekly or on demand.
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -11,6 +15,7 @@ concurrency:
 
 jobs:
   verify:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     services:
       # Throwaway database for the database-backed tests. They drop and
@@ -50,4 +55,33 @@ jobs:
             target/site/jacoco
             target/spotbugsXml.xml
             target/checkstyle-result.xml
+          if-no-files-found: ignore
+
+  dependency-check:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # The NVD data is hundreds of MB: reuse it between runs.
+      - name: Cache the NVD data
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-${{ github.run_id }}
+          restore-keys: nvd-
+      - name: Scan dependencies (fails on HIGH or CRITICAL findings)
+        run: mvn -B dependency-check:check "-DnvdApiKey=${{ secrets.NVD_API_KEY }}"
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: |
+            target/dependency-check-report.html
+            target/dependency-check-junit.xml
           if-no-files-found: ignore

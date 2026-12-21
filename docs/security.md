@@ -148,8 +148,9 @@ the software works.
 - **Rate limiting on booking and cancelling** (today only a per-patient pending cap
   exists, which prevents hoarding slots but does not stop someone booking and
   cancelling in a loop).
-- **Dependency vulnerability scanning** (OWASP Dependency-Check): declared in the pom,
-  run with `mvn dependency-check:check`. Wiring it into CI is still pending.
+- **Dependency vulnerability scanning** (OWASP Dependency-Check): runs in CI weekly
+  or on demand (`mvn dependency-check:check` locally); add the `NVD_API_KEY` repository
+  secret to speed the NVD sync up.
 - **Installer signing** and integrity checks. Bouncy Castle is a signed JAR: packaging
   must avoid shading it into one JAR (that breaks the signature). The app image keeps
   the dependencies as separate JARs.
