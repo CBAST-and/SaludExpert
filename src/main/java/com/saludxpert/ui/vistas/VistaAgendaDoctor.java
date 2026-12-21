@@ -3,30 +3,36 @@ package com.saludxpert.ui.vistas;
 import static com.saludxpert.ui.vistas.Componentes.etiqueta;
 
 import com.saludxpert.dominio.CitaDetalle;
+import com.saludxpert.dominio.Consulta;
 import com.saludxpert.dominio.EstadoCita;
 import com.saludxpert.servicios.FichaPaciente;
 import com.saludxpert.ui.vm.AgendaDoctorViewModel;
 import com.saludxpert.ui.vm.Resultado;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-/** Doctor agenda: appointments of a day with attention actions and the patient record. */
+/** Doctor agenda: appointments of a day with attention actions, the consultation and the patient record. */
 public final class VistaAgendaDoctor extends VBox {
 
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
@@ -40,8 +46,9 @@ public final class VistaAgendaDoctor extends VBox {
     private final TextField motivo = new TextField();
     private final Button iniciar = Componentes.botonSecundario("Iniciar atención");
     private final Button finalizar = Componentes.botonSecundario("Finalizar atención");
-    private final Button cancelar = Componentes.botonSecundario("Cancelar cita");
+    private final Button consulta = Componentes.botonSecundario("Consulta");
     private final Button ficha = Componentes.botonSecundario("Ver ficha");
+    private final Button cancelar = Componentes.botonSecundario("Cancelar cita");
 
     /**
      * @param vm view model wired to the services
@@ -57,31 +64,35 @@ public final class VistaAgendaDoctor extends VBox {
 
         tabla.setItems(vm.citas());
         tabla.setPlaceholder(etiqueta("No hay citas ese día.", "sx-ayuda"));
-        tabla.getColumns().add(columna("Hora", c -> HORA.format(c.cita().hora())));
-        tabla.getColumns().add(columna("Paciente", CitaDetalle::pacienteNombre));
-        tabla.getColumns().add(columna("Motivo", c -> c.cita().motivo()));
-        tabla.getColumns().add(columna("Estado", c -> c.cita().estado().etiqueta()));
+        tabla.getColumns().add(columna("Hora", c -> HORA.format(c.cita().hora()), 70));
+        tabla.getColumns().add(columna("Paciente", CitaDetalle::pacienteNombre, 200));
+        tabla.getColumns().add(columna("Motivo", c -> c.cita().motivo(), 300));
+        tabla.getColumns().add(columna("Estado", c -> c.cita().estado().etiqueta(), 110));
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         VBox.setVgrow(tabla, Priority.ALWAYS);
 
-        motivo.setPromptText("Motivo de la cancelación");
-        motivo.textProperty().bindBidirectional(vm.motivoCancelacion());
-
-        iniciar.setOnAction(e -> conSeleccion(c -> ejecutar(() -> vm.iniciar(c), m -> recargar(m))));
-        finalizar.setOnAction(e -> conSeleccion(c -> ejecutar(() -> vm.finalizar(c), m -> recargar(m))));
-        cancelar.setOnAction(e -> conSeleccion(c -> ejecutar(() -> vm.cancelar(c), m -> recargar(m))));
+        iniciar.setOnAction(e -> conSeleccion(c -> ejecutar(() -> vm.iniciar(c), this::recargar)));
+        finalizar.setOnAction(e -> conSeleccion(c -> ejecutar(() -> vm.finalizar(c), this::recargar)));
+        consulta.setOnAction(e -> conSeleccion(this::abrirConsulta));
         ficha.setOnAction(e -> conSeleccion(this::mostrarFicha));
 
-        final HBox acciones = new HBox(10, iniciar, finalizar, cancelar, ficha);
-        acciones.setAlignment(Pos.CENTER_LEFT);
+        final HBox atencion = new HBox(10, iniciar, finalizar, consulta, ficha);
+        atencion.setAlignment(Pos.CENTER_LEFT);
+
+        motivo.setPromptText("Motivo de la cancelación");
+        motivo.textProperty().bindBidirectional(vm.motivoCancelacion());
+        cancelar.setOnAction(e -> conSeleccion(c -> ejecutar(() -> vm.cancelar(c), this::recargar)));
+        final HBox filaCancelar = new HBox(10, motivo, cancelar);
+        filaCancelar.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(motivo, Priority.ALWAYS);
 
         getChildren().addAll(
                 etiqueta("Agenda del día", "sx-titulo-formulario"),
                 etiqueta("Elige el día y actúa sobre cada cita.", "sx-subtitulo"),
                 fecha,
                 tabla,
-                motivo,
-                acciones,
+                atencion,
+                filaCancelar,
                 error, aviso);
 
         tabla.getSelectionModel().selectedItemProperty().addListener((obs, antes, ahora) -> actualizarBotones());
@@ -95,9 +106,10 @@ public final class VistaAgendaDoctor extends VBox {
     }
 
     private static TableColumn<CitaDetalle, String> columna(final String titulo,
-            final java.util.function.Function<CitaDetalle, String> valor) {
+            final Function<CitaDetalle, String> valor, final double ancho) {
         final TableColumn<CitaDetalle, String> columna = new TableColumn<>(titulo);
         columna.setCellValueFactory(f -> new SimpleStringProperty(valor.apply(f.getValue())));
+        columna.setPrefWidth(ancho);
         return columna;
     }
 
@@ -106,6 +118,7 @@ public final class VistaAgendaDoctor extends VBox {
         final EstadoCita estado = seleccionada == null ? null : seleccionada.cita().estado();
         iniciar.setDisable(estado != EstadoCita.PENDIENTE);
         finalizar.setDisable(estado != EstadoCita.EN_CURSO);
+        consulta.setDisable(estado != EstadoCita.EN_CURSO);
         cancelar.setDisable(estado != EstadoCita.PENDIENTE);
         ficha.setDisable(seleccionada == null);
     }
@@ -119,6 +132,39 @@ public final class VistaAgendaDoctor extends VBox {
 
     private void recargar(final String mensaje) {
         ejecutar(vm::cargar, lista -> aviso.setText(mensaje));
+    }
+
+    private void abrirConsulta(final CitaDetalle cita) {
+        ejecutar(() -> vm.consulta(cita), existente -> dialogoDeConsulta(cita, existente));
+    }
+
+    private void dialogoDeConsulta(final CitaDetalle cita, final Optional<Consulta> existente) {
+        final TextArea notas = new TextArea(existente.map(Consulta::notas).orElse(""));
+        notas.setPromptText("Qué encontraste y qué hiciste (obligatorio)");
+        notas.setWrapText(true);
+        notas.setPrefRowCount(5);
+        final TextArea indicaciones = new TextArea(existente.map(Consulta::indicaciones).orElse(""));
+        indicaciones.setPromptText("Receta o instrucciones para el paciente (opcional)");
+        indicaciones.setWrapText(true);
+        indicaciones.setPrefRowCount(3);
+
+        final VBox contenido = new VBox(6,
+                etiqueta("Notas de la consulta", "sx-ayuda"), notas,
+                etiqueta("Indicaciones", "sx-ayuda"), indicaciones);
+        contenido.setPrefWidth(520);
+
+        final Dialog<ButtonType> dialogo = new Dialog<>();
+        dialogo.setTitle("Consulta");
+        dialogo.setHeaderText("Consulta de " + cita.pacienteNombre() + " · "
+                + FECHA.format(cita.cita().fecha()) + " " + HORA.format(cita.cita().hora()));
+        dialogo.getDialogPane().setContent(contenido);
+        final ButtonType guardar = new ButtonType("Guardar", ButtonBar.ButtonData.OK_DONE);
+        dialogo.getDialogPane().getButtonTypes().addAll(guardar, ButtonType.CANCEL);
+        dialogo.getDialogPane().lookupButton(guardar).disableProperty().bind(
+                Bindings.createBooleanBinding(() -> notas.getText().isBlank(), notas.textProperty()));
+
+        dialogo.showAndWait().filter(boton -> boton == guardar).ifPresent(boton ->
+                ejecutar(() -> vm.guardarConsulta(cita, notas.getText(), indicaciones.getText()), this::recargar));
     }
 
     private void mostrarFicha(final CitaDetalle cita) {

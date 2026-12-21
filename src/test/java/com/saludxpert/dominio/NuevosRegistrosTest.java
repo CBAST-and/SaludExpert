@@ -96,4 +96,15 @@ class NuevosRegistrosTest {
         assertThrows(ValidacionException.class, () -> new NuevaCita(1, 1, fecha, LocalTime.of(10, 0), "m".repeat(501)));
         assertEquals("Control", new NuevaCita(1, 1, fecha, LocalTime.of(10, 0), "  Control ").motivo());
     }
+
+    @Test
+    void consultaExigeNotasYRecortaEspacios() {
+        assertThrows(ValidacionException.class, () -> new NuevaConsulta(null, null));
+        assertThrows(ValidacionException.class, () -> new NuevaConsulta("  ", null));
+        assertThrows(ValidacionException.class, () -> new NuevaConsulta("n".repeat(4001), null));
+        assertThrows(ValidacionException.class, () -> new NuevaConsulta("Notas", "i".repeat(4001)));
+        final NuevaConsulta consulta = new NuevaConsulta("  Dolor de cabeza ", "   ");
+        assertEquals("Dolor de cabeza", consulta.notas());
+        assertNull(consulta.indicaciones());
+    }
 }

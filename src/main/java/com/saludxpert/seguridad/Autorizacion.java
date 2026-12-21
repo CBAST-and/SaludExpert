@@ -25,11 +25,13 @@ public final class Autorizacion {
                 Permiso.CANCELAR_CITA_PROPIA,
                 Permiso.REPROGRAMAR_CITA_PROPIA,
                 Permiso.VER_FICHA_PROPIA,
+                Permiso.VER_CONSULTAS_PROPIAS,
                 Permiso.EDITAR_PERFIL_PROPIO,
                 Permiso.CAMBIAR_PROPIA_PASSWORD));
         MATRIZ.put(Rol.DOCTOR, EnumSet.of(
                 Permiso.VER_AGENDA_PROPIA,
                 Permiso.ATENDER_CITAS,
+                Permiso.REGISTRAR_CONSULTA,
                 Permiso.VER_FICHA_CLINICA_DE_SUS_PACIENTES,
                 Permiso.CANCELAR_CITA_COMO_DOCTOR,
                 Permiso.EDITAR_PERFIL_PROPIO,

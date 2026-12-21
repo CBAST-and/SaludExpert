@@ -3,6 +3,7 @@ package com.saludxpert.servicios;
 import com.saludxpert.datos.AuditoriaRepositorio;
 import com.saludxpert.datos.CentroRepositorio;
 import com.saludxpert.datos.CitaRepositorio;
+import com.saludxpert.datos.ConsultaRepositorio;
 import com.saludxpert.datos.Datos;
 import com.saludxpert.datos.DoctorRepositorio;
 import com.saludxpert.datos.EspecialidadRepositorio;
@@ -37,6 +38,7 @@ final class ContextoDePrueba {
     final RecepcionistaRepositorio recepcionistas;
     final EspecialidadRepositorio especialidades;
     final CitaRepositorio citas;
+    final ConsultaRepositorio consultasRepo;
     final AuditoriaRepositorio auditoriaRepo;
     final CentroRepositorio centroRepo;
     final HorarioDoctorRepositorio horarioDoctorRepo;
@@ -49,6 +51,7 @@ final class ContextoDePrueba {
     final FichaPacienteServicio fichas;
     final HorarioServicio horarios;
     final CitaServicio citaServicio;
+    final ConsultaServicio consultaServicio;
     final DirectorioServicio directorio;
     final PacienteServicio pacienteServicio;
     final EspecialidadServicio especialidadServicio;
@@ -65,6 +68,7 @@ final class ContextoDePrueba {
         recepcionistas = new RecepcionistaRepositorio(jdbc);
         especialidades = new EspecialidadRepositorio(jdbc);
         citas = new CitaRepositorio(jdbc);
+        consultasRepo = new ConsultaRepositorio(jdbc);
         auditoriaRepo = new AuditoriaRepositorio(jdbc);
         centroRepo = new CentroRepositorio(jdbc);
         horarioDoctorRepo = new HorarioDoctorRepositorio(jdbc);
@@ -78,6 +82,7 @@ final class ContextoDePrueba {
         fichas = new FichaPacienteServicio(pacientes, citas, auditoria);
         horarios = new HorarioServicio(centroRepo, horarioDoctorRepo, doctores, citas, auditoria, reloj);
         citaServicio = new CitaServicio(centroRepo, horarioDoctorRepo, doctores, pacientes, citas, auditoria, reloj);
+        consultaServicio = new ConsultaServicio(citas, consultasRepo, auditoria);
         directorio = new DirectorioServicio(especialidades, doctores);
         pacienteServicio = new PacienteServicio(pacientes);
         especialidadServicio = new EspecialidadServicio(especialidades, doctores, auditoria);

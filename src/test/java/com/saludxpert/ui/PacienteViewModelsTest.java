@@ -11,6 +11,8 @@ import com.saludxpert.dominio.CambiosPerfilPaciente;
 import com.saludxpert.dominio.Cedula;
 import com.saludxpert.dominio.Cita;
 import com.saludxpert.dominio.CitaDetalle;
+import com.saludxpert.dominio.Consulta;
+import com.saludxpert.dominio.ConsultaDetalle;
 import com.saludxpert.dominio.Correo;
 import com.saludxpert.dominio.Especialidad;
 import com.saludxpert.dominio.EstadoCita;
@@ -28,6 +30,7 @@ import com.saludxpert.servicios.FichaPaciente;
 import com.saludxpert.ui.vm.AgendarCitaViewModel;
 import com.saludxpert.ui.vm.MiPerfilViewModel;
 import com.saludxpert.ui.vm.MisCitasViewModel;
+import com.saludxpert.ui.vm.MisConsultasViewModel;
 import com.saludxpert.ui.vm.Resultado;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -333,6 +336,17 @@ class PacienteViewModelsTest {
             public void cancelar(final Sesion s, final long citaId, final String motivo) {
                 throw new ValidacionException("Solo puedes cancelar la cita hasta 2 horas antes.");
             }
+
+            @Override
+            public List<LocalTime> franjas(final Sesion s, final long doctorId, final LocalDate fecha) {
+                return List.of();
+            }
+
+            @Override
+            public Cita reprogramar(final Sesion s, final long citaId, final LocalDate nuevaFecha,
+                    final LocalTime nuevaHora) {
+                return null;
+            }
         });
         assertEquals("Solo puedes cancelar la cita hasta 2 horas antes.", mensaje(vm.cancelar(detalle())));
     }
@@ -489,5 +503,22 @@ class PacienteViewModelsTest {
             }
         });
         assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(bd.cargar()));
+    }
+
+    // ------------------------------------------------------------------------- mis consultas
+
+    @Test
+    void misConsultasCargaLaListaYTraduceLosErrores() {
+        final ConsultaDetalle detalle = new ConsultaDetalle(new Consulta(3, 5, "Dolor de cabeza", "Reposo", AHORA),
+                DIA, HORA, "Luis Gómez", "Cardiología");
+        final MisConsultasViewModel vm = new MisConsultasViewModel(sesion(), s -> List.of(detalle));
+        assertInstanceOf(Resultado.Exito.class, vm.cargar());
+        assertEquals(List.of(detalle), vm.consultas());
+
+        final MisConsultasViewModel bd = new MisConsultasViewModel(sesion(), s -> {
+            throw new DbException("SELECT falló", null);
+        });
+        assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(bd.cargar()));
+        assertTrue(bd.consultas().isEmpty());
     }
 }

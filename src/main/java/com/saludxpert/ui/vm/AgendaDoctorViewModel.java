@@ -2,12 +2,15 @@ package com.saludxpert.ui.vm;
 
 import com.saludxpert.db.DbException;
 import com.saludxpert.dominio.CitaDetalle;
+import com.saludxpert.dominio.Consulta;
+import com.saludxpert.dominio.NuevaConsulta;
 import com.saludxpert.dominio.ValidacionException;
 import com.saludxpert.seguridad.AccesoDenegadoException;
 import com.saludxpert.seguridad.Sesion;
 import com.saludxpert.servicios.FichaPaciente;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -59,6 +62,21 @@ public final class AgendaDoctorViewModel {
          * @return the record (audited by the service)
          */
         FichaPaciente ficha(Sesion sesion, long pacienteId);
+
+        /**
+         * @param sesion doctor session
+         * @param citaId appointment whose consultation is requested
+         * @return the recorded consultation, if any
+         */
+        Optional<Consulta> consulta(Sesion sesion, long citaId);
+
+        /**
+         * @param sesion doctor session
+         * @param citaId in-progress appointment
+         * @param datos  notes to store
+         * @return the stored consultation
+         */
+        Consulta registrarConsulta(Sesion sesion, long citaId, NuevaConsulta datos);
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(AgendaDoctorViewModel.class);
@@ -162,6 +180,50 @@ public final class AgendaDoctorViewModel {
             return Resultado.fallo("No se pudo comunicar con la base de datos. Intenta de nuevo.");
         } catch (RuntimeException e) {
             LOG.error("Error inesperado al consultar la ficha", e);
+            return Resultado.fallo("Ocurrió un error inesperado. Intenta de nuevo.");
+        }
+    }
+
+    /**
+     * Reads the consultation already recorded for an appointment.
+     *
+     * @param cita appointment whose consultation is consulted
+     * @return the consultation (possibly none), or a user-facing failure message
+     */
+    public Resultado<Optional<Consulta>> consulta(final CitaDetalle cita) {
+        try {
+            return Resultado.exito(agenda.consulta(sesion, cita.cita().id()));
+        } catch (ValidacionException | AccesoDenegadoException e) {
+            return Resultado.fallo(e.getMessage());
+        } catch (DbException e) {
+            LOG.error("Error de base de datos al consultar la consulta", e);
+            return Resultado.fallo("No se pudo comunicar con la base de datos. Intenta de nuevo.");
+        } catch (RuntimeException e) {
+            LOG.error("Error inesperado al consultar la consulta", e);
+            return Resultado.fallo("Ocurrió un error inesperado. Intenta de nuevo.");
+        }
+    }
+
+    /**
+     * Records or corrects the consultation of an appointment being attended.
+     *
+     * @param cita         in-progress appointment
+     * @param notas        what the doctor found and did
+     * @param indicaciones prescription or instructions (optional)
+     * @return a success message, or a user-facing failure message
+     */
+    public Resultado<String> guardarConsulta(final CitaDetalle cita, final String notas,
+            final String indicaciones) {
+        try {
+            agenda.registrarConsulta(sesion, cita.cita().id(), new NuevaConsulta(notas, indicaciones));
+            return Resultado.exito("Consulta guardada.");
+        } catch (ValidacionException | AccesoDenegadoException e) {
+            return Resultado.fallo(e.getMessage());
+        } catch (DbException e) {
+            LOG.error("Error de base de datos al guardar la consulta", e);
+            return Resultado.fallo("No se pudo comunicar con la base de datos. Intenta de nuevo.");
+        } catch (RuntimeException e) {
+            LOG.error("Error inesperado al guardar la consulta", e);
             return Resultado.fallo("Ocurrió un error inesperado. Intenta de nuevo.");
         }
     }

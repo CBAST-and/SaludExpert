@@ -3,9 +3,11 @@ package com.saludxpert.ui;
 import com.saludxpert.dominio.CambiosPerfilPaciente;
 import com.saludxpert.dominio.Cita;
 import com.saludxpert.dominio.CitaDetalle;
+import com.saludxpert.dominio.Consulta;
 import com.saludxpert.dominio.DiaCerrado;
 import com.saludxpert.dominio.Doctor;
 import com.saludxpert.dominio.Especialidad;
+import com.saludxpert.dominio.NuevaConsulta;
 import com.saludxpert.dominio.NuevaEspecialidad;
 import com.saludxpert.dominio.NuevaRecepcionista;
 import com.saludxpert.dominio.NuevoDoctor;
@@ -31,6 +33,7 @@ import com.saludxpert.ui.vistas.VistaEspecialidades;
 import com.saludxpert.ui.vistas.VistaHorarioDoctorAdmin;
 import com.saludxpert.ui.vistas.VistaMiPerfil;
 import com.saludxpert.ui.vistas.VistaMisCitas;
+import com.saludxpert.ui.vistas.VistaMisConsultas;
 import com.saludxpert.ui.vistas.VistaPersonalAdmin;
 import com.saludxpert.ui.vistas.VistaTelefono;
 import com.saludxpert.ui.vm.AgendaDoctorViewModel;
@@ -45,12 +48,14 @@ import com.saludxpert.ui.vm.EspecialidadesViewModel;
 import com.saludxpert.ui.vm.HorarioDoctorAdminViewModel;
 import com.saludxpert.ui.vm.MiPerfilViewModel;
 import com.saludxpert.ui.vm.MisCitasViewModel;
+import com.saludxpert.ui.vm.MisConsultasViewModel;
 import com.saludxpert.ui.vm.PersonalAdminViewModel;
 import com.saludxpert.ui.vm.TelefonoViewModel;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Builds the sections the main panel offers to each role, adapting the real
@@ -70,7 +75,7 @@ final class Pantallas {
     static List<Seccion> para(final Sesion sesion, final Servicios servicios) {
         return switch (sesion.rol()) {
             case PACIENTE -> List.of(agendarCita(sesion, servicios), misCitas(sesion, servicios),
-                    miPerfil(sesion, servicios));
+                    misConsultas(sesion, servicios), miPerfil(sesion, servicios));
             case DOCTOR -> List.of(agendaDoctor(sesion, servicios), miTelefono(sesion, servicios));
             case RECEPCIONISTA -> List.of(citasDelDia(sesion, servicios), buscarPaciente(sesion, servicios),
                     agendarParaPaciente(sesion, servicios), miTelefono(sesion, servicios));
@@ -218,6 +223,17 @@ final class Pantallas {
                     @Override
                     public FichaPaciente ficha(final Sesion s, final long pacienteId) {
                         return servicios.fichas.ver(s, pacienteId);
+                    }
+
+                    @Override
+                    public Optional<Consulta> consulta(final Sesion s, final long citaId) {
+                        return servicios.consultas.deCita(s, citaId);
+                    }
+
+                    @Override
+                    public Consulta registrarConsulta(final Sesion s, final long citaId,
+                            final NuevaConsulta datos) {
+                        return servicios.consultas.registrar(s, citaId, datos);
                     }
                 })));
     }
@@ -373,6 +389,11 @@ final class Pantallas {
                         return servicios.citas.reprogramar(s, citaId, nuevaFecha, nuevaHora);
                     }
                 })));
+    }
+
+    private static Seccion misConsultas(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Mis consultas", () -> new VistaMisConsultas(new MisConsultasViewModel(sesion,
+                s -> servicios.consultas.misConsultas(s))));
     }
 
     private static Seccion miPerfil(final Sesion sesion, final Servicios servicios) {

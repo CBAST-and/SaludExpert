@@ -3,6 +3,7 @@ package com.saludxpert.ui;
 import com.saludxpert.datos.AuditoriaRepositorio;
 import com.saludxpert.datos.CentroRepositorio;
 import com.saludxpert.datos.CitaRepositorio;
+import com.saludxpert.datos.ConsultaRepositorio;
 import com.saludxpert.datos.DoctorRepositorio;
 import com.saludxpert.datos.EspecialidadRepositorio;
 import com.saludxpert.datos.HorarioDoctorRepositorio;
@@ -16,6 +17,7 @@ import com.saludxpert.seguridad.SesionActual;
 import com.saludxpert.servicios.AuditoriaServicio;
 import com.saludxpert.servicios.AutenticacionServicio;
 import com.saludxpert.servicios.CitaServicio;
+import com.saludxpert.servicios.ConsultaServicio;
 import com.saludxpert.servicios.CuentasServicio;
 import com.saludxpert.servicios.DirectorioServicio;
 import com.saludxpert.servicios.EspecialidadServicio;
@@ -48,6 +50,7 @@ public final class Servicios implements AutoCloseable {
     public final CuentasServicio cuentas;
     public final HorarioServicio horarios;
     public final CitaServicio citas;
+    public final ConsultaServicio consultas;
     public final DirectorioServicio directorio;
     public final PacienteServicio pacientes;
     public final FichaPacienteServicio fichas;
@@ -70,6 +73,7 @@ public final class Servicios implements AutoCloseable {
         final RecepcionistaRepositorio recepcionistas = new RecepcionistaRepositorio(jdbc);
         final EspecialidadRepositorio especialidadesRepo = new EspecialidadRepositorio(jdbc);
         final CitaRepositorio citasRepo = new CitaRepositorio(jdbc);
+        final ConsultaRepositorio consultasRepo = new ConsultaRepositorio(jdbc);
         final CentroRepositorio centro = new CentroRepositorio(jdbc);
         final HorarioDoctorRepositorio horarioDoctor = new HorarioDoctorRepositorio(jdbc);
 
@@ -82,6 +86,7 @@ public final class Servicios implements AutoCloseable {
         cuentas = new CuentasServicio(usuarios, passwords, auditoria, doctores, citasRepo, centro, reloj);
         horarios = new HorarioServicio(centro, horarioDoctor, doctores, citasRepo, auditoria, reloj);
         citas = new CitaServicio(centro, horarioDoctor, doctores, pacientesRepo, citasRepo, auditoria, reloj);
+        consultas = new ConsultaServicio(citasRepo, consultasRepo, auditoria);
         directorio = new DirectorioServicio(especialidadesRepo, doctores);
         pacientes = new PacienteServicio(pacientesRepo);
         fichas = new FichaPacienteServicio(pacientesRepo, citasRepo, auditoria);

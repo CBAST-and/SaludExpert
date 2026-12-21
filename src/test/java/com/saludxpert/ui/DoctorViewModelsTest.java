@@ -8,9 +8,11 @@ import com.saludxpert.db.DbException;
 import com.saludxpert.dominio.Cedula;
 import com.saludxpert.dominio.Cita;
 import com.saludxpert.dominio.CitaDetalle;
+import com.saludxpert.dominio.Consulta;
 import com.saludxpert.dominio.Correo;
 import com.saludxpert.dominio.EstadoCita;
 import com.saludxpert.dominio.Genero;
+import com.saludxpert.dominio.NuevaConsulta;
 import com.saludxpert.dominio.Rol;
 import com.saludxpert.dominio.Telefono;
 import com.saludxpert.dominio.ValidacionException;
@@ -24,6 +26,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /** The doctor agenda's logic is tested on its own, without opening any window. */
@@ -74,6 +77,18 @@ class DoctorViewModelsTest {
                 return new FichaPaciente(new DatosBasicos(7, "Ana", "Pérez", Cedula.de("00112345678"),
                         Telefono.de("8095551234"), Genero.FEMENINO, LocalDate.of(1990, 5, 17), null, null), null);
             }
+
+            @Override
+            public Optional<Consulta> consulta(final Sesion s, final long citaId) {
+                llamadas.add("consulta:" + citaId);
+                return Optional.of(new Consulta(3, citaId, "Control", null, AHORA));
+            }
+
+            @Override
+            public Consulta registrarConsulta(final Sesion s, final long citaId, final NuevaConsulta datos) {
+                llamadas.add("guardar:" + citaId + ":" + datos.notas() + ":" + datos.indicaciones());
+                return new Consulta(3, citaId, datos.notas(), datos.indicaciones(), AHORA);
+            }
         });
     }
 
@@ -121,6 +136,16 @@ class DoctorViewModelsTest {
             public FichaPaciente ficha(final Sesion s, final long pacienteId) {
                 return null;
             }
+
+            @Override
+            public Optional<Consulta> consulta(final Sesion s, final long citaId) {
+                throw new ValidacionException("La cita no existe.");
+            }
+
+            @Override
+            public Consulta registrarConsulta(final Sesion s, final long citaId, final NuevaConsulta datos) {
+                throw new DbException("INSERT consultas falló", null);
+            }
         });
         assertEquals("Solo se puede iniciar la atención el día de la cita.", mensaje(roto.iniciar(cita(EstadoCita.PENDIENTE))));
         assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(roto.finalizar(cita(EstadoCita.EN_CURSO))));
@@ -159,6 +184,16 @@ class DoctorViewModelsTest {
             public FichaPaciente ficha(final Sesion s, final long pacienteId) {
                 return null;
             }
+
+            @Override
+            public Optional<Consulta> consulta(final Sesion s, final long citaId) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Consulta registrarConsulta(final Sesion s, final long citaId, final NuevaConsulta datos) {
+                throw new ValidacionException("Solo se registra la consulta mientras atiendes la cita.");
+            }
         });
         falla.motivoCancelacion().set("algo");
         assertEquals("Indica el motivo de la cancelación.", mensaje(falla.cancelar(cita(EstadoCita.PENDIENTE))));
@@ -195,8 +230,69 @@ class DoctorViewModelsTest {
             public FichaPaciente ficha(final Sesion s, final long pacienteId) {
                 throw new DbException("SELECT falló", null);
             }
+
+            @Override
+            public Optional<Consulta> consulta(final Sesion s, final long citaId) {
+                throw new DbException("SELECT falló", null);
+            }
+
+            @Override
+            public Consulta registrarConsulta(final Sesion s, final long citaId, final NuevaConsulta datos) {
+                throw new IllegalStateException("detalle interno");
+            }
         });
         assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(bd.ficha(cita(EstadoCita.PENDIENTE))));
         assertTrue(bd.citas().isEmpty());
+    }
+
+    @Test
+    void laAgendaLeeYGuardaLaConsultaYTraduceLosErrores() {
+        final List<String> llamadas = new ArrayList<>();
+        final AgendaDoctorViewModel vm = agenda(llamadas);
+        @SuppressWarnings("unchecked")
+        final Optional<Consulta> existente = (Optional<Consulta>) assertInstanceOf(Resultado.Exito.class,
+                vm.consulta(cita(EstadoCita.EN_CURSO))).valor();
+        assertEquals("Control", existente.orElseThrow().notas());
+        assertEquals("Consulta guardada.", assertInstanceOf(Resultado.Exito.class,
+                vm.guardarConsulta(cita(EstadoCita.EN_CURSO), " Dolor ", " Reposo ")).valor());
+        assertEquals(List.of("consulta:5", "guardar:5:Dolor:Reposo"), llamadas);
+
+        final AgendaDoctorViewModel bd = new AgendaDoctorViewModel(sesion(), new AgendaDoctorViewModel.Agenda() {
+            @Override
+            public List<CitaDetalle> delDia(final Sesion s, final LocalDate fecha) {
+                return List.of();
+            }
+
+            @Override
+            public void iniciar(final Sesion s, final long citaId) {
+            }
+
+            @Override
+            public void finalizar(final Sesion s, final long citaId) {
+            }
+
+            @Override
+            public void cancelar(final Sesion s, final long citaId, final String motivo) {
+            }
+
+            @Override
+            public FichaPaciente ficha(final Sesion s, final long pacienteId) {
+                return null;
+            }
+
+            @Override
+            public Optional<Consulta> consulta(final Sesion s, final long citaId) {
+                throw new DbException("SELECT falló", null);
+            }
+
+            @Override
+            public Consulta registrarConsulta(final Sesion s, final long citaId, final NuevaConsulta datos) {
+                throw new IllegalStateException("detalle interno");
+            }
+        });
+        assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.",
+                mensaje(bd.consulta(cita(EstadoCita.EN_CURSO))));
+        assertEquals("Ocurrió un error inesperado. Intenta de nuevo.",
+                mensaje(bd.guardarConsulta(cita(EstadoCita.EN_CURSO), "Notas", "")));
     }
 }

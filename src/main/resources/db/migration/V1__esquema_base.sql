@@ -145,6 +145,20 @@ CREATE TABLE citas (
     KEY ix_citas_estado_fecha (estado, fecha)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- What the doctor recorded in a consultation, one per appointment. The patient
+-- reads their own through their appointments.
+CREATE TABLE consultas (
+    id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    cita_id         BIGINT UNSIGNED NOT NULL,
+    notas           TEXT            NOT NULL,
+    indicaciones    TEXT            NULL,
+    creada_en       DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actualizada_en  DATETIME        NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_consultas_cita UNIQUE (cita_id),
+    CONSTRAINT fk_consultas_cita FOREIGN KEY (cita_id) REFERENCES citas (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 -- Record of who did what (append-only).
 CREATE TABLE auditoria (
     id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
