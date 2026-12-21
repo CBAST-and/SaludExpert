@@ -1,6 +1,7 @@
 package com.saludxpert.ui.vistas;
 
 import com.saludxpert.ui.Recursos;
+import java.util.Locale;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -13,6 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
 /** Reusable interface pieces with SaludXpert's original look. */
@@ -29,6 +31,11 @@ public final class Componentes {
     public static Label etiqueta(final String texto, final String claseCss) {
         final Label etiqueta = new Label(texto);
         etiqueta.getStyleClass().add(claseCss);
+        // Labels never elide: in narrow containers they wrap instead of showing "...",
+        // and they keep their wrapped height (parent layouts cannot squeeze them).
+        etiqueta.setWrapText(true);
+        etiqueta.setMaxWidth(Double.MAX_VALUE);
+        etiqueta.setMinHeight(Region.USE_PREF_SIZE);
         return etiqueta;
     }
 
@@ -52,6 +59,47 @@ public final class Componentes {
         final Button boton = new Button(texto);
         boton.getStyleClass().add("sx-boton-secundario");
         return boton;
+    }
+
+    /**
+     * @param texto button text
+     * @return a destructive-outline button (red border and text)
+     */
+    public static Button botonPeligro(final String texto) {
+        final Button boton = new Button(texto);
+        boton.getStyleClass().add("sx-boton-peligro");
+        return boton;
+    }
+
+    /**
+     * Stacks an uppercase micro-label above a control.
+     *
+     * @param titulo label text (shown in uppercase)
+     * @param campo  the control
+     * @return the labeled field
+     */
+    public static VBox etiquetado(final String titulo, final Node campo) {
+        final VBox caja = new VBox(4, etiqueta(titulo.toUpperCase(Locale.ROOT), "sx-campo-etiqueta"), campo);
+        HBox.setHgrow(caja, Priority.ALWAYS);
+        VBox.setVgrow(caja, Priority.NEVER);
+        return caja;
+    }
+
+    /**
+     * @param titulo      card title
+     * @param descripcion optional subtitle (may be null)
+     * @param contenido   what goes inside the card
+     * @return a white card with a border and a title
+     */
+    public static VBox tarjeta(final String titulo, final String descripcion, final Node... contenido) {
+        final VBox tarjeta = new VBox(12);
+        tarjeta.getStyleClass().add("sx-card");
+        tarjeta.getChildren().add(etiqueta(titulo, "sx-card-titulo"));
+        if (descripcion != null) {
+            tarjeta.getChildren().add(etiqueta(descripcion, "sx-subtitulo"));
+        }
+        tarjeta.getChildren().addAll(contenido);
+        return tarjeta;
     }
 
     /**

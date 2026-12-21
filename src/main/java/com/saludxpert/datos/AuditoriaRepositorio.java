@@ -15,8 +15,9 @@ import java.util.List;
  */
 public final class AuditoriaRepositorio {
 
-    private static final String SELECT = "SELECT id, usuario_id, accion, entidad, entidad_id, detalle, creado_en "
-            + "FROM auditoria";
+    private static final String SELECT = "SELECT a.id, a.usuario_id, a.accion, a.entidad, a.entidad_id, a.detalle, "
+            + "a.creado_en, u.correo AS usuario_correo FROM auditoria a "
+            + "LEFT JOIN usuarios u ON u.id = a.usuario_id";
 
     private static final RowMapper<RegistroAuditoria> MAPPER = rs -> {
         final long usuario = rs.getLong("usuario_id");
@@ -26,6 +27,7 @@ public final class AuditoriaRepositorio {
         return new RegistroAuditoria(
                 rs.getLong("id"),
                 usuarioId,
+                rs.getString("usuario_correo"),
                 AccionAuditoria.valueOf(rs.getString("accion")),
                 rs.getString("entidad"),
                 entidadId,
@@ -79,7 +81,7 @@ public final class AuditoriaRepositorio {
      * @return the most recent lines, newest first
      */
     public List<RegistroAuditoria> listarRecientes(final int limite) {
-        return jdbc.query(SELECT + " ORDER BY id DESC LIMIT ?", ps -> ps.setInt(1, limite), MAPPER);
+        return jdbc.query(SELECT + " ORDER BY a.id DESC LIMIT ?", ps -> ps.setInt(1, limite), MAPPER);
     }
 
     /**
@@ -88,7 +90,7 @@ public final class AuditoriaRepositorio {
      * @return lines about that entity, newest first
      */
     public List<RegistroAuditoria> listarPorEntidad(final String entidad, final long entidadId) {
-        return jdbc.query(SELECT + " WHERE entidad = ? AND entidad_id = ? ORDER BY id DESC", ps -> {
+        return jdbc.query(SELECT + " WHERE a.entidad = ? AND a.entidad_id = ? ORDER BY a.id DESC", ps -> {
             ps.setString(1, entidad);
             ps.setLong(2, entidadId);
         }, MAPPER);

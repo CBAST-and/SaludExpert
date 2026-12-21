@@ -5,8 +5,10 @@ import static com.saludxpert.ui.vistas.Componentes.etiqueta;
 import com.saludxpert.dominio.Doctor;
 import com.saludxpert.dominio.TramoHorario;
 import com.saludxpert.ui.vm.HorarioDoctorAdminViewModel;
+import com.saludxpert.ui.vm.Resultado;
 import java.time.DayOfWeek;
 import java.time.format.DateTimeFormatter;
+import java.util.function.Supplier;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -19,6 +21,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -35,19 +38,21 @@ public final class VistaHorarioDoctorAdmin extends VBox {
     private final TextField desde = new TextField();
     private final TextField hasta = new TextField();
     private final Button agregar = Componentes.botonSecundario("Agregar tramo");
-    private final Button quitar = Componentes.botonSecundario("Quitar seleccionado");
+    private final Button quitar = Componentes.botonPeligro("Quitar seleccionado");
     private final Button guardar = Componentes.botonPrimario("Guardar horario");
 
     /**
      * @param vm view model wired to the services
      */
     public VistaHorarioDoctorAdmin(final HorarioDoctorAdminViewModel vm) {
+        getStyleClass().add("sx-formulario");
         setSpacing(10);
         setPadding(new Insets(8, 0, 8, 0));
 
         doctor.setItems(vm.doctores());
         doctor.setMaxWidth(Double.MAX_VALUE);
         doctor.getStyleClass().add("sx-selector");
+        doctor.setPromptText("Selecciona un doctor...");
         doctor.setConverter(new StringConverter<>() {
             @Override
             public String toString(final Doctor d) {
@@ -65,6 +70,7 @@ public final class VistaHorarioDoctorAdmin extends VBox {
         tabla.setPlaceholder(etiqueta("Sin horario propio: atiende en el horario del centro.", "sx-ayuda"));
         final TableColumn<TramoHorario, String> columnaDia = new TableColumn<>("Día");
         columnaDia.setCellValueFactory(f -> new SimpleStringProperty(nombreDia(f.getValue().dia())));
+        columnaDia.setPrefWidth(160);
         final TableColumn<TramoHorario, String> columnaDesde = new TableColumn<>("Desde");
         columnaDesde.setCellValueFactory(f -> new SimpleStringProperty(HORA.format(f.getValue().desde())));
         final TableColumn<TramoHorario, String> columnaHasta = new TableColumn<>("Hasta");
@@ -73,13 +79,15 @@ public final class VistaHorarioDoctorAdmin extends VBox {
         tabla.getColumns().add(columnaDesde);
         tabla.getColumns().add(columnaHasta);
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        tabla.setPrefHeight(260);
+        VBox.setVgrow(tabla, Priority.ALWAYS);
+        tabla.setMinHeight(200);
 
         dia.setItems(FXCollections.observableArrayList(DayOfWeek.values()));
+        dia.getStyleClass().add("sx-selector");
         dia.setConverter(new StringConverter<>() {
             @Override
             public String toString(final DayOfWeek d) {
-                return d == null ? "" : nombreDia(d);
+                return d == null ? "Día" : nombreDia(d);
             }
 
             @Override
@@ -104,18 +112,30 @@ public final class VistaHorarioDoctorAdmin extends VBox {
             }
         });
         guardar.setOnAction(e -> ejecutar(vm::guardar));
+        guardar.setMaxWidth(Region.USE_PREF_SIZE);
+        guardar.setMinWidth(160);
 
-        final HBox editor = new HBox(8, dia, desde, etiqueta("a", "sx-ayuda"), hasta, agregar, quitar);
-        editor.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(dia, Priority.ALWAYS);
+        final VBox campoDia = Componentes.etiquetado("Día", dia);
+        HBox.setHgrow(campoDia, Priority.ALWAYS);
+        final HBox editor = new HBox(8, campoDia,
+                Componentes.etiquetado("Desde", Componentes.campoSinIcono(desde)),
+                etiqueta("a", "sx-ayuda"),
+                Componentes.etiquetado("Hasta", Componentes.campoSinIcono(hasta)),
+                agregar, quitar);
+        editor.setAlignment(Pos.BOTTOM_LEFT);
+
+        final HBox pie = new HBox(guardar);
+        pie.setAlignment(Pos.CENTER_RIGHT);
+
+        final VBox tarjeta = Componentes.tarjeta("Horario del doctor",
+                "Un doctor sin tramos propios atiende en el horario del centro.",
+                Componentes.etiquetado("Doctor", doctor),
+                tabla, editor, pie);
 
         getChildren().addAll(
-                etiqueta("Horario por doctor", "sx-titulo-formulario"),
+                etiqueta("Horario por doctor", "sx-pagina-titulo"),
                 etiqueta("Un doctor sin tramos propios atiende en el horario del centro.", "sx-subtitulo"),
-                doctor,
-                tabla,
-                editor,
-                guardar,
+                tarjeta,
                 error, aviso);
 
         doctor.valueProperty().addListener((obs, antes, ahora) -> {
@@ -131,7 +151,7 @@ public final class VistaHorarioDoctorAdmin extends VBox {
         return Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1);
     }
 
-    private void ejecutar(final java.util.function.Supplier<com.saludxpert.ui.vm.Resultado<String>> accion) {
+    private void ejecutar(final Supplier<Resultado<String>> accion) {
         error.setText("");
         aviso.setText("");
         Acciones.ejecutar(accion, aviso::setText, error::setText);

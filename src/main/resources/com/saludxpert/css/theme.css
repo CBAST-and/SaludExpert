@@ -2,7 +2,12 @@
 
 .root {
     -fx-font-family: "Roboto", "Segoe UI", "Arial";
-    -fx-font-size: 14px;
+    -fx-font-size: 13px;
+    -fx-text-fill: -sx-ink;
+}
+
+/* Base text color for plain labels; the specific classes below override it. */
+.label {
     -fx-text-fill: -sx-ink;
 }
 
@@ -20,6 +25,23 @@
     -fx-background-color: -sx-surface;
     -fx-background-radius: 14;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 24, 0.1, 0, 6);
+}
+
+/* Tarjeta de contenido: superficie blanca, borde suave y radio 10. */
+.sx-card {
+    -fx-background-color: -sx-surface;
+    -fx-background-radius: 10;
+    -fx-border-color: -sx-border;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 20 24 20 24;
+    -fx-spacing: 12;
+}
+
+/* Contenedor de contenido con ancho máximo para monitores grandes. */
+.sx-contenido {
+    -fx-max-width: 1040;
+    -fx-spacing: 16;
 }
 
 /* ---------------------------------------------------------------------- textos */
@@ -69,8 +91,22 @@
     -fx-text-fill: -sx-primary;
 }
 
+/* Título de página de la interfaz interna: 22px, tinta fuerte. */
+.sx-pagina-titulo {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sx-ink;
+}
+
+/* Título de tarjeta: 15px, seminegrita. */
+.sx-card-titulo {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sx-ink;
+}
+
 .sx-subtitulo {
-    -fx-font-size: 14px;
+    -fx-font-size: 13px;
     -fx-text-fill: -sx-muted;
     -fx-wrap-text: true;
 }
@@ -79,6 +115,13 @@
     -fx-font-size: 12px;
     -fx-text-fill: -sx-ink-soft;
     -fx-wrap-text: true;
+}
+
+/* Micro-etiqueta de campo: 11px, mayúsculas, gris azulado. */
+.sx-campo-etiqueta {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sx-muted;
 }
 
 .sx-error {
@@ -113,9 +156,9 @@
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-border-color: transparent;
-    -fx-font-size: 14px;
+    -fx-font-size: 13px;
     -fx-text-fill: -sx-ink;
-    -fx-prompt-text-fill: -sx-ink-soft;
+    -fx-prompt-text-fill: -sx-muted;
     -fx-padding: 6 4 6 4;
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
@@ -130,7 +173,7 @@
     -fx-background-radius: 0;
     -fx-border-color: transparent transparent -sx-border transparent;
     -fx-border-width: 0 0 2 0;
-    -fx-font-size: 14px;
+    -fx-font-size: 13px;
     -fx-padding: 2 0 2 0;
 }
 
@@ -142,11 +185,59 @@
 .sx-selector > .text-field {
     -fx-background-color: transparent;
     -fx-text-fill: -sx-ink;
-    -fx-prompt-text-fill: -sx-ink-soft;
+    -fx-prompt-text-fill: -sx-muted;
 }
 
 .sx-selector > .arrow-button,
 .sx-selector > .arrow-button:hover {
+    -fx-background-color: transparent;
+}
+
+.sx-selector > .arrow-button > .arrow {
+    -fx-background-color: -sx-muted;
+}
+
+/*
+ * Interfaz interna (administración): los campos se enmarcan en una caja
+ * rectangular de 36px de alto con borde #CBD5E1 y foco azul. Las pantallas de
+ * marca conservan el subrayado original.
+ */
+.sx-formulario .sx-selector {
+    -fx-background-color: -sx-surface;
+    -fx-background-radius: 6;
+    -fx-border-color: -sx-border-input;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-min-height: 36;
+    -fx-pref-height: 36;
+    -fx-padding: 0 10 0 10;
+}
+
+.sx-formulario .sx-selector:focused {
+    -fx-border-color: -sx-primary;
+}
+
+.sx-formulario .sx-campo-contenedor {
+    -fx-background-color: -sx-surface;
+    -fx-background-radius: 6;
+    -fx-border-color: -sx-border-input;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-min-height: 36;
+    -fx-pref-height: 36;
+    -fx-padding: 0 10 0 10;
+}
+
+.sx-formulario .sx-campo-contenedor:focus-within {
+    -fx-border-color: -sx-primary;
+}
+
+.sx-formulario .sx-campo {
+    -fx-padding: 4 0 4 0;
+}
+
+.sx-formulario .date-picker > .arrow-button,
+.sx-formulario .combo-box > .arrow-button {
     -fx-background-color: transparent;
 }
 
@@ -163,9 +254,10 @@
     -fx-background-color: -sx-primary;
     -fx-background-radius: 6;
     -fx-text-fill: white;
-    -fx-font-size: 18px;
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
-    -fx-padding: 10 20 10 20;
+    -fx-padding: 8 18 8 18;
+    -fx-min-height: 36;
     -fx-cursor: hand;
 }
 
@@ -178,20 +270,46 @@
 }
 
 .sx-boton-secundario {
-    -fx-background-color: transparent;
+    -fx-background-color: -sx-surface;
     -fx-background-radius: 6;
-    -fx-border-color: -sx-primary;
+    -fx-border-color: -sx-border-input;
     -fx-border-radius: 6;
-    -fx-border-width: 2;
-    -fx-text-fill: -sx-primary;
-    -fx-font-size: 16px;
-    -fx-font-weight: bold;
-    -fx-padding: 8 18 8 18;
+    -fx-border-width: 1;
+    -fx-text-fill: -sx-table-header-text;
+    -fx-font-size: 13px;
+    -fx-padding: 8 16 8 16;
+    -fx-min-height: 36;
     -fx-cursor: hand;
 }
 
 .sx-boton-secundario:hover {
-    -fx-background-color: -sx-surface-alt;
+    -fx-background-color: -sx-table-header;
+}
+
+.sx-boton-secundario:disabled {
+    -fx-opacity: 0.5;
+}
+
+/* Acción destructiva: contorno rojo suave, texto rojo. */
+.sx-boton-peligro {
+    -fx-background-color: -sx-surface;
+    -fx-background-radius: 6;
+    -fx-border-color: #FCA5A5;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-text-fill: -sx-danger;
+    -fx-font-size: 13px;
+    -fx-padding: 8 16 8 16;
+    -fx-min-height: 36;
+    -fx-cursor: hand;
+}
+
+.sx-boton-peligro:hover {
+    -fx-background-color: -sx-danger-soft;
+}
+
+.sx-boton-peligro:disabled {
+    -fx-opacity: 0.5;
 }
 
 .sx-boton-blanco {
@@ -201,7 +319,7 @@
     -fx-border-radius: 6;
     -fx-border-width: 1.5;
     -fx-text-fill: white;
-    -fx-font-size: 14px;
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
     -fx-padding: 6 14 6 14;
     -fx-cursor: hand;
@@ -209,6 +327,24 @@
 
 .sx-boton-blanco:hover {
     -fx-background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Contorno neutro sobre superficies blancas (por ejemplo "Cerrar sesión"). */
+.sx-boton-contorno {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-border-color: -sx-border-input;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-text-fill: -sx-ink-secondary;
+    -fx-font-size: 13px;
+    -fx-padding: 6 14 6 14;
+    -fx-min-height: 32;
+    -fx-cursor: hand;
+}
+
+.sx-boton-contorno:hover {
+    -fx-background-color: -sx-table-header;
 }
 
 .sx-enlace {
@@ -245,6 +381,206 @@
     -fx-cursor: hand;
 }
 
+/* --------------------------------------------------------------------- tablas */
+
+.table-view {
+    -fx-background-color: transparent;
+    -fx-border-color: -sx-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 0;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: -sx-table-header;
+    -fx-background-radius: 8 8 0 0;
+}
+
+.table-view .column-header-background .filler {
+    -fx-background-color: -sx-table-header;
+}
+
+.table-view .column-header,
+.table-view .column-header:hover {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -sx-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-size: 38;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: -sx-table-header-text;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-alignment: center-left;
+    -fx-padding: 0 8 0 8;
+}
+
+.table-view .table-row-cell {
+    -fx-background-color: -sx-surface;
+    -fx-border-color: transparent transparent -sx-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-cell-size: 40;
+}
+
+.table-view .table-row-cell:hover {
+    -fx-background-color: -sx-table-row-hover;
+}
+
+.table-view .table-row-cell:selected {
+    -fx-background-color: -sx-primary-soft;
+}
+
+.table-view .table-row-cell:selected .table-cell {
+    -fx-text-fill: -sx-primary;
+}
+
+.table-view .table-cell {
+    -fx-text-fill: -sx-ink-secondary;
+    -fx-font-size: 13px;
+    -fx-alignment: center-left;
+    -fx-padding: 0 8 0 8;
+    -fx-border-color: transparent;
+}
+
+.table-view .placeholder {
+    -fx-background-color: -sx-surface;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: -sx-muted;
+    -fx-font-size: 13px;
+}
+
+.table-view .scroll-bar:vertical,
+.table-view .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+/* ------------------------------------------------------------------- insignias */
+
+.sx-badge {
+    -fx-padding: 2 10 2 10;
+    -fx-background-radius: 10;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.sx-badge-success {
+    -fx-background-color: -sx-badge-success-bg;
+    -fx-text-fill: -sx-badge-success-text;
+}
+
+.sx-badge-danger {
+    -fx-background-color: -sx-badge-danger-bg;
+    -fx-text-fill: -sx-badge-danger-text;
+}
+
+.sx-badge-info {
+    -fx-background-color: -sx-badge-info-bg;
+    -fx-text-fill: -sx-badge-info-text;
+}
+
+.sx-badge-neutral {
+    -fx-background-color: -sx-badge-neutral-bg;
+    -fx-text-fill: -sx-badge-neutral-text;
+}
+
+/* ------------------------------------------------------------- estructura: shell */
+
+.sx-app {
+    -fx-background-color: -sx-surface-alt;
+}
+
+.sx-sidebar {
+    -fx-background-color: -sx-surface;
+    -fx-border-color: transparent -sx-border transparent transparent;
+    -fx-border-width: 0 1 0 0;
+    -fx-min-width: 220;
+    -fx-pref-width: 220;
+}
+
+.sx-sidebar-marca {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sx-ink;
+}
+
+.sx-marca-geometrica {
+    -fx-background-color: -sx-primary;
+    -fx-background-radius: 8;
+    -fx-min-width: 32;
+    -fx-min-height: 32;
+    -fx-max-width: 32;
+    -fx-max-height: 32;
+}
+
+.sx-marca-mas {
+    -fx-text-fill: -sx-on-primary;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.sx-topbar {
+    -fx-background-color: -sx-surface;
+    -fx-border-color: transparent transparent -sx-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 10 24 10 24;
+}
+
+.sx-migas {
+    -fx-font-size: 13px;
+    -fx-text-fill: -sx-muted;
+}
+
+.sx-migas-actual {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sx-ink;
+}
+
+.sx-topbar-usuario {
+    -fx-font-size: 12px;
+    -fx-text-fill: -sx-muted;
+}
+
+/* Navegación lateral: sin bordes azules; el activo usa tinte azul claro. */
+.sx-nav-boton {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-text-fill: -sx-ink-secondary;
+    -fx-font-size: 13px;
+    -fx-padding: 9 12 9 12;
+    -fx-alignment: center-left;
+    -fx-min-height: 36;
+    -fx-cursor: hand;
+}
+
+.sx-nav-boton:hover {
+    -fx-background-color: -sx-table-header;
+}
+
+.sx-nav-boton-activo {
+    -fx-background-color: -sx-primary-soft;
+    -fx-text-fill: -sx-primary;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-font-size: 13px;
+    -fx-padding: 9 12 9 12;
+    -fx-alignment: center-left;
+    -fx-min-height: 36;
+    -fx-cursor: hand;
+}
+
+.sx-nav-boton-activo:hover {
+    -fx-background-color: -sx-primary-soft;
+}
+
+.sx-sidebar-pie {
+    -fx-font-size: 11px;
+    -fx-text-fill: -sx-muted;
+}
+
 /* ------------------------------------------------------------------- progreso */
 
 .sx-progreso > .track {
@@ -273,7 +609,7 @@
 }
 
 .sx-cabecera-usuario {
-    -fx-font-size: 14px;
+    -fx-font-size: 13px;
     -fx-text-fill: white;
 }
 

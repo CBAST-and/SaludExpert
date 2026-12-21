@@ -129,6 +129,16 @@ per-doctor schedule, staff management, audit, specialties). Still missing: the v
 review of the screens, the end-to-end walk against a database, bundled Roboto, SVG icon
 rendering and accessibility.
 
+**Admin interface redesign (December 21, 2026).** The application shell and the
+administrator screens were restyled with one design system (see
+`docs/design-baseline.md` and the CSS tokens): white sidebar and top bar with a
+breadcrumb, active-section navigation, cards with a 1040 px content width, flat table
+headers, status pills in the audit trail (which now shows the user's email), labeled
+two-column forms, capped right-aligned primary buttons and danger-outline destructive
+buttons. Window sizes are clamped to the screen, so scaled displays no longer cut the
+windows. The screens were checked with `CapturaDePantallas`, which now also captures the
+shell and the staff, audit and specialty screens.
+
 **Written and compiled** (in the working directory; see section 10 for the package):
 loading screen with progress bar, error screen with "Retry", first-run wizard (create
 administrator), login, mandatory password change and a **provisional** main panel (header +

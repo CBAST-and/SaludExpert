@@ -24,9 +24,10 @@ public final class PanelMarca extends StackPane {
      */
     public PanelMarca(final String titulo, final String detalle) {
         getStyleClass().add("sx-degradado");
-        setMinSize(ANCHO, ALTO);
+        // The height shrinks with small screens; the width stays the design width.
+        setMinSize(ANCHO, 0);
         setPrefSize(ANCHO, ALTO);
-        setMaxSize(ANCHO, ALTO);
+        setMaxSize(ANCHO, Double.MAX_VALUE);
 
         final Label logo = etiqueta("SaludXpert", "sx-logo-texto");
         final Label eslogan = etiqueta("Citas rápidas, salud eficiente.", "sx-eslogan");

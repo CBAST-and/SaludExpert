@@ -217,7 +217,10 @@ public final class Navegador {
     }
 
     private static Stage ventana(final Parent raiz, final double ancho, final double alto, final StageStyle estilo) {
-        final Scene escena = new Scene(raiz, ancho, alto);
+        // Never larger than the screen: scaled displays (125%, 150%) have less room than the design sizes.
+        final Rectangle2D pantalla = Screen.getPrimary().getVisualBounds();
+        final Scene escena = new Scene(raiz, Math.min(ancho, pantalla.getWidth()),
+                Math.min(alto, pantalla.getHeight()));
         escena.getStylesheets().addAll(Recursos.hojasDeEstilo());
         final Stage ventana = new Stage(estilo);
         ventana.setScene(escena);

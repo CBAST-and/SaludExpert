@@ -63,7 +63,8 @@ class AdminViewModelsTest {
         final List<Integer> limites = new ArrayList<>();
         final AuditoriaViewModel vm = new AuditoriaViewModel(sesion(), (s, limite) -> {
             limites.add(limite);
-            return List.of(new RegistroAuditoria(1, 1L, AccionAuditoria.INICIO_SESION, "usuarios", 1L, null, AHORA));
+            return List.of(new RegistroAuditoria(1, 1L, "jefe@saludxpert.com", AccionAuditoria.INICIO_SESION,
+                    "usuarios", 1L, null, AHORA));
         });
         assertInstanceOf(Resultado.Exito.class, vm.cargar());
         assertEquals(1, vm.registros().size());

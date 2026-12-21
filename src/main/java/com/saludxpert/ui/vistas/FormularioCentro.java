@@ -11,13 +11,17 @@ import javafx.geometry.Pos;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 /**
  * Form with the center configuration fields (name, time zone, booking rules and
  * weekly schedule), shared by the first-run wizard and the administrator's
- * center screen so both edit exactly the same data.
+ * center screen so both edit exactly the same data. Fields are labelled and laid
+ * out in a two-column grid.
  */
 final class FormularioCentro extends VBox {
 
@@ -53,22 +57,40 @@ final class FormularioCentro extends VBox {
         horasLimiteCancelacion.textProperty().bindBidirectional(vm.horasLimiteCancelacion());
         maxCitasPendientes.textProperty().bindBidirectional(vm.maxCitasPendientes());
 
-        getChildren().addAll(
-                etiqueta("Nombre del centro", "sx-ayuda"), Componentes.campoSinIcono(nombre),
-                etiqueta("Zona horaria (de ella salen \"hoy\" y \"ahora\")", "sx-ayuda"), zonaHoraria,
-                etiqueta("Duración de cada cita (minutos)", "sx-ayuda"), Componentes.campoSinIcono(duracionFranja),
-                etiqueta("Antelación mínima para pedir una cita (minutos)", "sx-ayuda"),
-                Componentes.campoSinIcono(antelacionMinima),
-                etiqueta("Días máximos de anticipación", "sx-ayuda"), Componentes.campoSinIcono(diasMaxAnticipacion),
-                etiqueta("Horas límite para que un paciente cancele o mueva su cita", "sx-ayuda"),
-                Componentes.campoSinIcono(horasLimiteCancelacion),
-                etiqueta("Citas pendientes por paciente", "sx-ayuda"), Componentes.campoSinIcono(maxCitasPendientes),
-                Componentes.espacio(4),
-                etiqueta("Horario de atención (HH:mm)", "sx-ayuda"));
+        final GridPane cuadricula = new GridPane();
+        cuadricula.setHgap(16);
+        cuadricula.setVgap(12);
+        for (int i = 0; i < 2; i++) {
+            final ColumnConstraints mitad = new ColumnConstraints();
+            mitad.setPercentWidth(50);
+            mitad.setHgrow(Priority.ALWAYS);
+            cuadricula.getColumnConstraints().add(mitad);
+        }
+        int fila = 0;
+        cuadricula.add(Componentes.etiquetado("Nombre del centro", Componentes.campoSinIcono(nombre)), 0, fila, 2, 1);
+        fila++;
+        cuadricula.add(Componentes.etiquetado("Zona horaria (de ella salen \"hoy\" y \"ahora\")", zonaHoraria),
+                0, fila, 2, 1);
+        fila++;
+        cuadricula.add(Componentes.etiquetado("Duración de cada cita (minutos)",
+                Componentes.campoSinIcono(duracionFranja)), 0, fila);
+        cuadricula.add(Componentes.etiquetado("Antelación mínima para pedir una cita (minutos)",
+                Componentes.campoSinIcono(antelacionMinima)), 1, fila);
+        fila++;
+        cuadricula.add(Componentes.etiquetado("Días máximos de anticipación",
+                Componentes.campoSinIcono(diasMaxAnticipacion)), 0, fila);
+        cuadricula.add(Componentes.etiquetado("Horas límite para que un paciente cancele o mueva su cita",
+                Componentes.campoSinIcono(horasLimiteCancelacion)), 1, fila);
+        fila++;
+        cuadricula.add(Componentes.etiquetado("Citas pendientes por paciente",
+                Componentes.campoSinIcono(maxCitasPendientes)), 0, fila);
+
+        getChildren().addAll(cuadricula, Componentes.espacio(4),
+                etiqueta("Horario de atención (HH:mm)", "sx-card-titulo"));
         for (final ConfiguracionCentroViewModel.DiaEditable dia : vm.dias()) {
             getChildren().add(filaDelDia(dia));
         }
-        setPadding(new Insets(0, 12, 0, 0));
+        setPadding(new Insets(0, 0, 0, 0));
     }
 
     /** Fills the time-zone selector, keeping the current value selectable even if unsorted. */
@@ -97,9 +119,9 @@ final class FormularioCentro extends VBox {
         final HBox campoDesde = Componentes.campoSinIcono(desde);
         final HBox campoHasta = Componentes.campoSinIcono(hasta);
         for (final HBox campo : List.of(campoDesde, campoHasta)) {
-            campo.setMinWidth(70);
-            campo.setPrefWidth(70);
-            campo.setMaxWidth(70);
+            campo.setMinWidth(80);
+            campo.setPrefWidth(80);
+            campo.setMaxWidth(80);
             campo.disableProperty().bind(atiende.selectedProperty().not());
         }
 

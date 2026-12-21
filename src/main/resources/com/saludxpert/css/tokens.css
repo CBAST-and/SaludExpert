@@ -1,42 +1,61 @@
 /*
  * Tokens de diseño de SaludXpert.
- * Valores tomados del código original (Java Swing, clase Vista.*).
- * Esta es la única fuente de color y tipografía: ninguna pantalla debe
- * escribir colores directamente.
+ * Única fuente de color y tipografía: ninguna pantalla debe escribir colores
+ * directamente. La paleta base (marca) viene del diseño original; la paleta de
+ * la interfaz interna sigue el sistema de diseño slate/blue de la administración.
  */
 .root {
-    /* Marca */
-    -sx-primary:        #5379EB;   /* RGB(83,121,235), 53 usos en el original */
-    -sx-accent:         #CC33FF;   /* RGB(204,51,255), botones de registro del administrador */
-    -sx-status:         #632F88;   /* RGB(99,47,136), etiqueta de estado de cita (doctor) */
+    /* Marca (pantallas de bienvenida y login) */
+    -sx-primary:        #2563EB;
+    -sx-accent:         #CC33FF;
+    -sx-status:         #632F88;
 
     /* Degradado de las pantallas de marca (de izquierda a derecha), tomado de fondo.png */
     -sx-gradient-start: #5479EB;
     -sx-gradient-end:   #CA6CE6;
 
-    /* Estados de botones y enlaces (valores del original) */
-    -sx-primary-hover:  #0066CC;   /* RGB(0,102,204) */
-    -sx-link:           #FF80FF;   /* RGB(255,128,255) */
-    -sx-link-hover:     #FF33FF;   /* RGB(255,51,255) */
-    -sx-link-pressed:   #990099;   /* RGB(153,0,153) */
-    -sx-danger:         #FF3366;   /* RGB(255,51,102), botón de salir al pasar el mouse */
-    -sx-success:        #1E8E3E;
-    -sx-ink-soft:       #999999;   /* RGB(153,153,153), texto de apoyo */
+    /* Estados */
+    -sx-primary-hover:  #1D4ED8;
+    -sx-primary-soft:   #EFF6FF;   /* fondo activo / pastillas */
+    -sx-link:           #FF80FF;
+    -sx-link-hover:     #FF33FF;
+    -sx-link-pressed:   #990099;
+    -sx-danger:         #DC2626;
+    -sx-danger-soft:    #FEE2E2;
+    -sx-success:        #166534;
+    -sx-ink-soft:       #64748B;
 
     /* Superficies */
     -sx-surface:        #FFFFFF;
-    -sx-surface-alt:    #F2F2F2;   /* fondos de paneles */
-    -sx-border:         #CCCCCC;
-    -sx-border-strong:  #292B2D;   /* RGB(41,43,45), bordes de campos de texto del doctor */
+    -sx-surface-alt:    #F8FAFC;   /* lienzo de la aplicación */
+    -sx-border:         #E2E8F0;
+    -sx-border-input:   #CBD5E1;
+    -sx-border-strong:  #292B2D;
 
     /* Texto */
-    -sx-ink:            #333333;
-    -sx-muted:          #666666;
+    -sx-ink:            #0F172A;
+    -sx-ink-secondary:  #475569;
+    -sx-muted:          #64748B;
     -sx-on-primary:     #FFFFFF;
+
+    /* Tablas */
+    -sx-table-header:       #F1F5F9;
+    -sx-table-header-text:  #334155;
+    -sx-table-row-hover:    #F8FAFC;
+
+    /* Insignias de estado */
+    -sx-badge-success-bg:   #DCFCE7;
+    -sx-badge-success-text: #166534;
+    -sx-badge-danger-bg:    #FEE2E2;
+    -sx-badge-danger-text:  #991B1B;
+    -sx-badge-info-bg:      #EFF6FF;
+    -sx-badge-info-text:    #1D4ED8;
+    -sx-badge-neutral-bg:   #F1F5F9;
+    -sx-badge-neutral-text: #334155;
 
     /*
      * Tipografía: Roboto (títulos y texto) y Arial Narrow (etiquetas de perfil)
      * en el original. JavaFX solo admite colores como variables, por lo que las
-     * familias se declaran en theme.css. En la Etapa 6 se empaqueta Roboto.
+     * familias se declaran en theme.css. Roboto todavía no se empaqueta.
      */
 }

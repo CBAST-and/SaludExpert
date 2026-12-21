@@ -39,29 +39,33 @@ public final class VistaReportes extends VBox {
      */
     public VistaReportes(final ReportesViewModel vm) {
         this.vm = vm;
+        getStyleClass().add("sx-formulario");
         setSpacing(10);
         setPadding(new Insets(8, 0, 8, 0));
 
         desde.valueProperty().bindBidirectional(vm.desde());
         desde.getStyleClass().add("sx-selector");
-        desde.setPrefWidth(160);
+        desde.setPrefWidth(170);
         hasta.valueProperty().bindBidirectional(vm.hasta());
         hasta.getStyleClass().add("sx-selector");
-        hasta.setPrefWidth(160);
+        hasta.setPrefWidth(170);
         generar.setOnAction(e -> ejecutar());
 
-        final HBox rango = new HBox(12, etiqueta("Desde", "sx-ayuda"), desde,
-                etiqueta("Hasta", "sx-ayuda"), hasta, generar);
-        rango.setAlignment(Pos.CENTER_LEFT);
+        final HBox rango = new HBox(12,
+                Componentes.etiquetado("Desde", desde),
+                Componentes.etiquetado("Hasta", hasta),
+                generar);
+        rango.setAlignment(Pos.BOTTOM_LEFT);
 
         tablaDoctores.setItems(vm.porDoctor());
         tablaDoctores.setPlaceholder(etiqueta("No hay citas en ese rango.", "sx-ayuda"));
-        tablaDoctores.getColumns().add(columna("Doctor", CitasPorDoctor::doctorNombre, 200));
-        tablaDoctores.getColumns().add(columna("Especialidad", CitasPorDoctor::especialidad, 160));
-        tablaDoctores.getColumns().add(columna("Total", r -> String.valueOf(r.total()), 70));
-        tablaDoctores.getColumns().add(columna("Atendidas", r -> String.valueOf(r.atendidas()), 80));
-        tablaDoctores.getColumns().add(columna("Canceladas", r -> String.valueOf(r.canceladas()), 90));
+        tablaDoctores.getColumns().add(columna("Doctor", CitasPorDoctor::doctorNombre, 180));
+        tablaDoctores.getColumns().add(columna("Especialidad", CitasPorDoctor::especialidad, 130));
+        tablaDoctores.getColumns().add(columna("Total", r -> String.valueOf(r.total()), 60));
+        tablaDoctores.getColumns().add(columna("Atendidas", r -> String.valueOf(r.atendidas()), 70));
+        tablaDoctores.getColumns().add(columna("Canceladas", r -> String.valueOf(r.canceladas()), 80));
         tablaDoctores.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        tablaDoctores.setMinHeight(220);
         VBox.setVgrow(tablaDoctores, Priority.ALWAYS);
 
         tablaDias.setItems(vm.porDia());
@@ -70,22 +74,23 @@ public final class VistaReportes extends VBox {
         tablaDias.getColumns().add(columna("Total", d -> String.valueOf(d.total()), 70));
         tablaDias.getColumns().add(columna("Canceladas", d -> String.valueOf(d.canceladas()), 90));
         tablaDias.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        tablaDias.setMinHeight(220);
         VBox.setVgrow(tablaDias, Priority.ALWAYS);
 
-        final VBox cajaDoctores = new VBox(6, etiqueta("Citas por doctor", "sx-titulo-formulario"), tablaDoctores);
-        VBox.setVgrow(cajaDoctores, Priority.ALWAYS);
-        HBox.setHgrow(cajaDoctores, Priority.ALWAYS);
-        final VBox cajaDias = new VBox(6, etiqueta("Citas por día", "sx-titulo-formulario"), tablaDias);
-        VBox.setVgrow(cajaDias, Priority.ALWAYS);
-        HBox.setHgrow(cajaDias, Priority.ALWAYS);
+        final VBox tarjetaDoctores = Componentes.tarjeta("Citas por doctor", null, tablaDoctores);
+        VBox.setVgrow(tarjetaDoctores, Priority.ALWAYS);
+        HBox.setHgrow(tarjetaDoctores, Priority.ALWAYS);
+        final VBox tarjetaDias = Componentes.tarjeta("Citas por día", null, tablaDias);
+        VBox.setVgrow(tarjetaDias, Priority.ALWAYS);
+        HBox.setHgrow(tarjetaDias, Priority.ALWAYS);
 
-        final HBox tablas = new HBox(20, cajaDoctores, cajaDias);
+        final HBox tablas = new HBox(16, tarjetaDoctores, tarjetaDias);
         VBox.setVgrow(tablas, Priority.ALWAYS);
 
         getChildren().addAll(
-                etiqueta("Reportes", "sx-titulo-formulario"),
+                etiqueta("Reportes", "sx-pagina-titulo"),
                 etiqueta("Elige el rango de fechas y genera el reporte de citas.", "sx-subtitulo"),
-                rango,
+                Componentes.tarjeta("Rango del reporte", null, rango),
                 tablas,
                 error, aviso);
 

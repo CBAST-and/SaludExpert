@@ -6,8 +6,12 @@ import com.saludxpert.dominio.Especialidad;
 import com.saludxpert.dominio.Genero;
 import com.saludxpert.dominio.Rol;
 import com.saludxpert.ui.vm.PersonalAdminViewModel;
+import com.saludxpert.ui.vm.Resultado;
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -17,8 +21,11 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -32,7 +39,7 @@ public final class VistaPersonalAdmin extends VBox {
     private final Label error = etiqueta("", "sx-error");
     private final Label aviso = etiqueta("", "sx-aviso");
     private final TableView<PersonalAdminViewModel.Fila> tabla = new TableView<>();
-    private final Button desactivar = Componentes.botonSecundario("Desactivar");
+    private final Button desactivar = Componentes.botonPeligro("Desactivar");
     private final Button reactivar = Componentes.botonSecundario("Reactivar");
     private final Button restablecer = Componentes.botonSecundario("Restablecer contraseña");
     private final Label temporal = etiqueta("", "sx-aviso");
@@ -53,17 +60,19 @@ public final class VistaPersonalAdmin extends VBox {
      */
     public VistaPersonalAdmin(final PersonalAdminViewModel vm) {
         this.vm = vm;
+        getStyleClass().add("sx-formulario");
         setSpacing(10);
         setPadding(new Insets(8, 0, 8, 0));
 
         tabla.setItems(vm.filas());
         tabla.setPlaceholder(etiqueta("Todavía no hay personal registrado.", "sx-ayuda"));
-        tabla.getColumns().add(columna("Tipo", PersonalAdminViewModel.Fila::tipo));
-        tabla.getColumns().add(columna("Nombre", PersonalAdminViewModel.Fila::nombre));
-        tabla.getColumns().add(columna("Correo", PersonalAdminViewModel.Fila::correo));
-        tabla.getColumns().add(columna("Activa", f -> f.activo() ? "Sí" : "No"));
+        tabla.getColumns().add(columna("Tipo", PersonalAdminViewModel.Fila::tipo, 120));
+        tabla.getColumns().add(columna("Nombre", PersonalAdminViewModel.Fila::nombre, 220));
+        tabla.getColumns().add(columna("Correo", PersonalAdminViewModel.Fila::correo, 260));
+        tabla.getColumns().add(columna("Activa", f -> f.activo() ? "Sí" : "No", 90));
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        tabla.setPrefHeight(220);
+        tabla.setMinHeight(200);
+        VBox.setVgrow(tabla, Priority.ALWAYS);
         tabla.getSelectionModel().selectedItemProperty().addListener(
                 (obs, antes, ahora) -> vm.seleccionada().set(ahora));
 
@@ -78,15 +87,19 @@ public final class VistaPersonalAdmin extends VBox {
         final HBox acciones = new HBox(10, desactivar, reactivar, restablecer);
         acciones.setAlignment(Pos.CENTER_LEFT);
 
+        final VBox tarjetaPersonal = Componentes.tarjeta("Personal",
+                "Gestiona las cuentas y da de alta a doctores y recepcionistas.",
+                tabla, acciones, temporal);
+        VBox.setVgrow(tarjetaPersonal, Priority.ALWAYS);
+
+        final VBox tarjetaAlta = Componentes.tarjeta("Nueva cuenta",
+                "Registra nuevo personal en el sistema.", formularioDeAlta());
+
         getChildren().addAll(
-                etiqueta("Personal", "sx-titulo-formulario"),
+                etiqueta("Personal", "sx-pagina-titulo"),
                 etiqueta("Gestiona las cuentas y da de alta a doctores y recepcionistas.", "sx-subtitulo"),
-                tabla,
-                acciones,
-                temporal,
-                Componentes.espacio(8),
-                etiqueta("Nueva cuenta", "sx-titulo-formulario"),
-                formularioDeAlta(),
+                tarjetaPersonal,
+                tarjetaAlta,
                 error, aviso);
 
         Acciones.ejecutar(vm::cargar, lista -> { }, error::setText);
@@ -94,93 +107,100 @@ public final class VistaPersonalAdmin extends VBox {
     }
 
     private VBox formularioDeAlta() {
-        rol.setItems(javafx.collections.FXCollections.observableArrayList(List.of(Rol.DOCTOR, Rol.RECEPCIONISTA)));
-        rol.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(final Rol valor) {
-                return valor == null ? "" : valor.etiqueta();
-            }
-
-            @Override
-            public Rol fromString(final String texto) {
-                return null;
-            }
-        });
+        rol.setItems(FXCollections.observableArrayList(List.of(Rol.DOCTOR, Rol.RECEPCIONISTA)));
+        rol.setConverter(convertidor(Rol::etiqueta));
         rol.valueProperty().bindBidirectional(vm.rol());
         rol.setMaxWidth(Double.MAX_VALUE);
+        rol.setPromptText("Selecciona el tipo de cuenta");
         rol.getStyleClass().add("sx-selector");
 
         correo.textProperty().bindBidirectional(vm.correo());
-        correo.setPromptText("Correo electrónico");
+        correo.setPromptText("ejemplo@saludxpert.com");
         nombre.textProperty().bindBidirectional(vm.nombre());
-        nombre.setPromptText("Nombre");
+        nombre.setPromptText("Ej. Sebastián");
         apellidos.textProperty().bindBidirectional(vm.apellidos());
-        apellidos.setPromptText("Apellidos");
+        apellidos.setPromptText("Ej. Pilier Mércé");
         cedula.textProperty().bindBidirectional(vm.cedula());
-        cedula.setPromptText("Cédula (11 dígitos)");
+        cedula.setPromptText("001-XXXXXXXX-X");
         telefono.textProperty().bindBidirectional(vm.telefono());
-        telefono.setPromptText("Teléfono (10 dígitos)");
+        telefono.setPromptText("809-XXX-XXXX");
 
-        genero.setItems(javafx.collections.FXCollections.observableArrayList(List.of(Genero.values())));
-        genero.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(final Genero valor) {
-                return valor == null ? "" : valor.etiqueta();
-            }
-
-            @Override
-            public Genero fromString(final String texto) {
-                return null;
-            }
-        });
+        genero.setItems(FXCollections.observableArrayList(List.of(Genero.values())));
+        genero.setConverter(convertidor(Genero::etiqueta));
         genero.valueProperty().bindBidirectional(vm.genero());
         genero.setMaxWidth(Double.MAX_VALUE);
+        genero.setPromptText("Selecciona un sexo");
         genero.getStyleClass().add("sx-selector");
 
         fechaNacimiento.valueProperty().bindBidirectional(vm.fechaNacimiento());
         fechaNacimiento.setMaxWidth(Double.MAX_VALUE);
+        fechaNacimiento.setPromptText("DD/MM/AAAA");
         fechaNacimiento.getStyleClass().add("sx-selector");
 
         especialidad.setItems(vm.especialidades());
-        especialidad.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(final Especialidad valor) {
-                return valor == null ? "" : valor.nombre();
-            }
-
-            @Override
-            public Especialidad fromString(final String texto) {
-                return null;
-            }
-        });
+        especialidad.setConverter(convertidor(Especialidad::nombre));
         especialidad.valueProperty().bindBidirectional(vm.especialidad());
         especialidad.setMaxWidth(Double.MAX_VALUE);
+        especialidad.setPromptText("Selecciona una especialidad");
         especialidad.getStyleClass().add("sx-selector");
         especialidad.disableProperty().bind(vm.rol().isEqualTo(Rol.RECEPCIONISTA));
 
         crear.setOnAction(e -> ejecutar(vm::crear));
+        crear.setMaxWidth(Region.USE_PREF_SIZE);
+        crear.setMinWidth(150);
+        final HBox pie = new HBox(crear);
+        pie.setAlignment(Pos.CENTER_RIGHT);
 
-        final HBox fila1 = new HBox(10, rol, correo);
-        final HBox fila2 = new HBox(10, nombre, apellidos);
-        final HBox fila3 = new HBox(10, cedula, telefono);
-        final HBox fila4 = new HBox(10, genero, fechaNacimiento, especialidad);
-        for (final HBox fila : List.of(fila1, fila2, fila3, fila4)) {
-            fila.setAlignment(Pos.CENTER_LEFT);
-            for (final javafx.scene.Node nodo : fila.getChildren()) {
-                HBox.setHgrow(nodo, Priority.ALWAYS);
-            }
+        final GridPane cuadricula = new GridPane();
+        cuadricula.setHgap(16);
+        cuadricula.setVgap(12);
+        for (int i = 0; i < 2; i++) {
+            final ColumnConstraints mitad = new ColumnConstraints();
+            mitad.setPercentWidth(50);
+            mitad.setHgrow(Priority.ALWAYS);
+            cuadricula.getColumnConstraints().add(mitad);
         }
-        return new VBox(8, fila1, fila2, fila3, fila4, crear);
+        int fila = 0;
+        cuadricula.add(Componentes.etiquetado("Tipo de cuenta", rol), 0, fila);
+        cuadricula.add(Componentes.etiquetado("Correo electrónico", Componentes.campoSinIcono(correo)), 1, fila);
+        fila++;
+        cuadricula.add(Componentes.etiquetado("Nombre", Componentes.campoSinIcono(nombre)), 0, fila);
+        cuadricula.add(Componentes.etiquetado("Apellidos", Componentes.campoSinIcono(apellidos)), 1, fila);
+        fila++;
+        cuadricula.add(Componentes.etiquetado("Cédula", Componentes.campoSinIcono(cedula)), 0, fila);
+        cuadricula.add(Componentes.etiquetado("Teléfono", Componentes.campoSinIcono(telefono)), 1, fila);
+        fila++;
+        cuadricula.add(Componentes.etiquetado("Especialidad", especialidad), 0, fila);
+        cuadricula.add(Componentes.etiquetado("Fecha de nacimiento", fechaNacimiento), 1, fila);
+        fila++;
+        cuadricula.add(Componentes.etiquetado("Sexo", genero), 0, fila);
+
+        return new VBox(12, cuadricula, pie);
     }
 
-    private static TableColumn<PersonalAdminViewModel.Fila, String> columna(final String titulo,
-            final java.util.function.Function<PersonalAdminViewModel.Fila, String> valor) {
+    private static <T> TableColumn<PersonalAdminViewModel.Fila, String> columna(final String titulo,
+            final Function<PersonalAdminViewModel.Fila, String> valor, final double ancho) {
         final TableColumn<PersonalAdminViewModel.Fila, String> columna = new TableColumn<>(titulo);
         columna.setCellValueFactory(f -> new SimpleStringProperty(valor.apply(f.getValue())));
+        columna.setPrefWidth(ancho);
         return columna;
     }
 
-    private void ejecutar(final java.util.function.Supplier<com.saludxpert.ui.vm.Resultado<String>> accion) {
+    private static <T> StringConverter<T> convertidor(final Function<T, String> etiqueta) {
+        return new StringConverter<>() {
+            @Override
+            public String toString(final T valor) {
+                return valor == null ? "" : etiqueta.apply(valor);
+            }
+
+            @Override
+            public T fromString(final String texto) {
+                return null;
+            }
+        };
+    }
+
+    private void ejecutar(final Supplier<Resultado<String>> accion) {
         error.setText("");
         aviso.setText("");
         Acciones.ejecutar(accion, mensaje -> Acciones.ejecutar(vm::cargar, lista -> aviso.setText(mensaje),

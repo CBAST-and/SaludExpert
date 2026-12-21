@@ -1,5 +1,12 @@
 # Design baseline (Stage 0)
 
+> Note: the internal interface (application shell and the administrator screens)
+> now follows a unified slate/blue design system defined in
+> `com/saludxpert/css/{tokens,theme}.css` (canvas `#F8FAFC`, cards `#FFFFFF` with
+> `#E2E8F0` borders, primary `#2563EB`, table headers `#F1F5F9`). This document
+> keeps describing the original v1 baseline, which the brand screens (welcome,
+> login, registration, wizard) still follow.
+
 Values extracted from the original code (Java Swing, package `Vista`). The goal of
 the reconstruction is to preserve this visual identity. The tokens live in
 `src/main/resources/com/saludxpert/css/tokens.css`.

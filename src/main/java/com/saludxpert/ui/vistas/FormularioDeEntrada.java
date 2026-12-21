@@ -48,7 +48,9 @@ abstract class FormularioDeEntrada extends HBox {
         // Borderless window: dragging the brand panel or the top bar moves it.
         Componentes.hacerArrastrable(marca);
         Componentes.hacerArrastrable(barra);
-        setMinSize(PanelMarca.ANCHO * 2, PanelMarca.ALTO);
+        // The height is not forced: on small or scaled screens the window shrinks and the
+        // long forms scroll inside.
+        setMinSize(PanelMarca.ANCHO * 2, 0);
         setPrefSize(PanelMarca.ANCHO * 2, PanelMarca.ALTO);
         getChildren().addAll(marca, derecha);
     }
