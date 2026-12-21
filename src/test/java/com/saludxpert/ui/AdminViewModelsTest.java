@@ -7,20 +7,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.saludxpert.db.DbException;
 import com.saludxpert.dominio.AccionAuditoria;
+import com.saludxpert.dominio.Cedula;
 import com.saludxpert.dominio.Correo;
 import com.saludxpert.dominio.DiaCerrado;
+import com.saludxpert.dominio.Doctor;
 import com.saludxpert.dominio.Especialidad;
+import com.saludxpert.dominio.Genero;
 import com.saludxpert.dominio.NuevaEspecialidad;
 import com.saludxpert.dominio.RegistroAuditoria;
 import com.saludxpert.dominio.Rol;
+import com.saludxpert.dominio.Telefono;
+import com.saludxpert.dominio.TramoHorario;
 import com.saludxpert.dominio.ValidacionException;
 import com.saludxpert.seguridad.Sesion;
 import com.saludxpert.ui.vm.AuditoriaViewModel;
 import com.saludxpert.ui.vm.DiasCerradosViewModel;
 import com.saludxpert.ui.vm.EspecialidadesViewModel;
+import com.saludxpert.ui.vm.HorarioDoctorAdminViewModel;
 import com.saludxpert.ui.vm.Resultado;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -214,5 +222,67 @@ class AdminViewModelsTest {
         assertEquals("No se puede cerrar una fecha pasada.", mensaje(vm.cerrar()));
         vm.seleccionado().set(new DiaCerrado(LocalDate.of(2027, 1, 15), "Feriado"));
         assertEquals("Ese día no estaba cerrado.", mensaje(vm.reabrir()));
+    }
+
+    // ----------------------------------------------------------------- horario por doctor
+
+    private static Doctor doctor() {
+        return new Doctor(10, 5, "Luis", "Gómez", Cedula.de("00212345678"), Telefono.de("8091112222"),
+                Genero.MASCULINO, LocalDate.of(1985, 6, 15), new Especialidad(1, "Cardiología", null),
+                Correo.de("luis@doctor.saludxpert.com"), true, LocalDateTime.of(2026, 1, 1, 0, 0));
+    }
+
+    @Test
+    void horarioDoctorCargaAgregaQuitaYGuarda() {
+        final List<String> llamadas = new ArrayList<>();
+        final HorarioDoctorAdminViewModel vm = new HorarioDoctorAdminViewModel(sesion(),
+                new HorarioDoctorAdminViewModel.Horarios() {
+                    @Override
+                    public List<Doctor> doctores(final Sesion s) {
+                        return List.of(doctor());
+                    }
+
+                    @Override
+                    public List<TramoHorario> tramos(final Sesion s, final long doctorId) {
+                        return List.of(new TramoHorario(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(12, 0)));
+                    }
+
+                    @Override
+                    public void guardar(final Sesion s, final long doctorId, final List<TramoHorario> tramos) {
+                        llamadas.add(doctorId + ":" + tramos.size());
+                    }
+                });
+
+        assertInstanceOf(Resultado.Exito.class, vm.cargarDoctores());
+        assertEquals(1, vm.doctores().size());
+        assertEquals("Selecciona un doctor.", mensaje(vm.cargarTramos()));
+        vm.doctor().set(doctor());
+        assertInstanceOf(Resultado.Exito.class, vm.cargarTramos());
+        assertEquals(1, vm.tramos().size());
+
+        vm.quitar(vm.tramos().get(0));
+        assertTrue(vm.tramos().isEmpty());
+        vm.dia().set(DayOfWeek.MONDAY);
+        vm.desde().set(" 13:00 ");
+        vm.hasta().set("17:00");
+        assertEquals("Tramo agregado.", assertInstanceOf(Resultado.Exito.class, vm.agregar()).valor());
+
+        vm.desde().set("14:00");
+        vm.hasta().set("15:00");
+        assertEquals("Ese tramo se solapa con otro del mismo día.", mensaje(vm.agregar()));
+        vm.desde().set("25:00");
+        assertEquals("Escribe las horas como HH:mm, por ejemplo 08:00 o 17:30.", mensaje(vm.agregar()));
+        vm.desde().set("18:00");
+        vm.hasta().set("19:00");
+        assertInstanceOf(Resultado.Exito.class, vm.agregar());
+
+        assertEquals("Horario del doctor guardado.",
+                assertInstanceOf(Resultado.Exito.class, vm.guardar()).valor());
+        assertEquals(List.of("10:2"), llamadas);
+
+        vm.tramos().clear();
+        final String vacio = (String) assertInstanceOf(Resultado.Exito.class, vm.guardar()).valor();
+        assertTrue(vacio.contains("horario del centro"));
+        assertEquals(List.of("10:2", "10:0"), llamadas);
     }
 }

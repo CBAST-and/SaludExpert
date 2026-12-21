@@ -4,9 +4,11 @@ import com.saludxpert.dominio.CambiosPerfilPaciente;
 import com.saludxpert.dominio.Cita;
 import com.saludxpert.dominio.CitaDetalle;
 import com.saludxpert.dominio.DiaCerrado;
+import com.saludxpert.dominio.Doctor;
 import com.saludxpert.dominio.Especialidad;
 import com.saludxpert.dominio.NuevaEspecialidad;
 import com.saludxpert.dominio.Paciente;
+import com.saludxpert.dominio.TramoHorario;
 import com.saludxpert.seguridad.Sesion;
 import com.saludxpert.servicios.DatosBasicos;
 import com.saludxpert.servicios.DoctorPublico;
@@ -21,6 +23,7 @@ import com.saludxpert.ui.vistas.VistaCentroAdmin;
 import com.saludxpert.ui.vistas.VistaCitasDelDia;
 import com.saludxpert.ui.vistas.VistaDiasCerrados;
 import com.saludxpert.ui.vistas.VistaEspecialidades;
+import com.saludxpert.ui.vistas.VistaHorarioDoctorAdmin;
 import com.saludxpert.ui.vistas.VistaMiPerfil;
 import com.saludxpert.ui.vistas.VistaMisCitas;
 import com.saludxpert.ui.vm.AgendaDoctorViewModel;
@@ -32,6 +35,7 @@ import com.saludxpert.ui.vm.CitasDelDiaViewModel;
 import com.saludxpert.ui.vm.ConfiguracionCentroViewModel;
 import com.saludxpert.ui.vm.DiasCerradosViewModel;
 import com.saludxpert.ui.vm.EspecialidadesViewModel;
+import com.saludxpert.ui.vm.HorarioDoctorAdminViewModel;
 import com.saludxpert.ui.vm.MiPerfilViewModel;
 import com.saludxpert.ui.vm.MisCitasViewModel;
 import java.time.LocalDate;
@@ -61,8 +65,29 @@ final class Pantallas {
             case RECEPCIONISTA -> List.of(citasDelDia(sesion, servicios), buscarPaciente(sesion, servicios),
                     agendarParaPaciente(sesion, servicios));
             case ADMIN -> List.of(centro(sesion, servicios), diasCerrados(sesion, servicios),
-                    auditoria(sesion, servicios), especialidades(sesion, servicios));
+                    horarioDoctor(sesion, servicios), auditoria(sesion, servicios),
+                    especialidades(sesion, servicios));
         };
+    }
+
+    private static Seccion horarioDoctor(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Horario por doctor", () -> new VistaHorarioDoctorAdmin(
+                new HorarioDoctorAdminViewModel(sesion, new HorarioDoctorAdminViewModel.Horarios() {
+                    @Override
+                    public List<Doctor> doctores(final Sesion s) {
+                        return servicios.personal.doctores(s);
+                    }
+
+                    @Override
+                    public List<TramoHorario> tramos(final Sesion s, final long doctorId) {
+                        return servicios.horarios.horarioDoctor(s, doctorId);
+                    }
+
+                    @Override
+                    public void guardar(final Sesion s, final long doctorId, final List<TramoHorario> tramos) {
+                        servicios.horarios.establecerHorarioDoctor(s, doctorId, tramos);
+                    }
+                })));
     }
 
     private static Seccion diasCerrados(final Sesion sesion, final Servicios servicios) {
