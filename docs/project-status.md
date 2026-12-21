@@ -32,7 +32,7 @@ visually verified or walked end to end against a database** yet.
 | 5b | Directory, patient search, specialties, staff, profile, doctor cancels | Done |
 | 6 | Interface | **In progress** (first increment, see section 5) |
 | 7 | Quality: CI, SpotBugs/Checkstyle, coverage, dependency scanning, UI tests | **In progress**: static analysis, coverage, CI and dependency scanning done; TestFX deferred (`docs/backlog.md`) |
-| 8 | Packaging: `jlink` + `jpackage`, installer, versioning | Pending |
+| 8 | Packaging: `jlink` + `jpackage`, installer, versioning | **In progress**: app image with its own runtime done; MSI installer pending WiX |
 | 9 | New features (reminders, consultation notes, reports...) | Pending |
 
 ## 3. Architecture and modules
@@ -217,6 +217,10 @@ mvn test
 mvn test -Dtest=DisponibilidadTest
 mvn test -Dtest=CitaServicioTest#unPacienteAgendaYLaFranjaDejaDeEstarDisponible
 
+# App image with its own trimmed runtime (target/dist/SaludXpert).
+# Needs a full JDK with jmods; target/dist is not a git artifact.
+mvn -Pjpackage clean package jpackage:jpackage
+
 # ALL tests (348). Requires an empty database whose name ENDS IN _test (the test drops its tables)
 mysql -u root -p < database/dev/recrear_bases.sql      # first, change the password inside the script
 $env:SALUDXPERT_TEST_DB_URL = "jdbc:mysql://localhost:3306/saludxpert_test"
@@ -249,6 +253,9 @@ section 8 for what that does not cover.
 - **Quality tooling:** the GitHub Actions workflow (`.github/workflows/ci.yml`) has
   never run; OWASP dependency-check is declared but has not been executed (the NVD
   sync is slow); TestFX UI tests are deferred (`docs/backlog.md`).
+- **Packaging:** the app image builds and starts on this machine (`SaludXpert.exe`
+  reached the database error screen with a fake URL), but the MSI installer was not
+  built (WiX is not installed) and the image has not been tried on another computer.
 - **Incomplete local copy (detected December 13, 2026): RESOLVED.** The Stage 5b services
   (`DirectorioServicio`, `PacienteServicio`, `PerfilServicio`, `EspecialidadServicio`,
   `PersonalServicio`) and their tests are now present in `src/`.

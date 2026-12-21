@@ -89,10 +89,19 @@ Ideas for later, from highest to lowest perceived value:
 
 ## Packaging (Stage 8)
 
-- Installer with `jpackage` and a custom runtime with `jlink`.
-- Do not shade Bouncy Castle into a single JAR (it is a signed JAR).
-- Configuration and logs in the user folder, not next to the program.
-- Versioning and application updates.
+- [x] App image with `jpackage` and its own trimmed runtime (the JDK must include
+      `jmods`). The project is not modular, so `javafx:jlink` cannot be used;
+      jpackage runs jlink internally with the required add-modules.
+      Command: `mvn -Pjpackage clean package jpackage:jpackage` (output in
+      `target/dist/SaludXpert`).
+- [ ] MSI/EXE installer: needs WiX Toolset 3.14 and switching the type in the
+      `jpackage` profile.
+- [x] Do not shade Bouncy Castle into a single JAR (it is a signed JAR): nothing is
+      shaded today; the app image keeps the dependencies as separate JARs.
+- [x] Configuration and logs in the user folder, not next to the program
+      (`~/.saludxpert/application.properties`, `~/.saludxpert/logs/`).
+- [x] Versioning: single source in the pom; jpackage embeds the numeric version.
+- [ ] Application updates (check for and install a new version) - later.
 
 ## Already decided, can be revisited
 
