@@ -227,6 +227,18 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- Dependency scanning, on demand only: it is NOT bound to the lifecycle because
+                 the NVD sync is slow. Run: mvn dependency-check:check
+                 (add -DnvdApiKey=... to speed the sync up; the report lands in target/dependency-check-report.html) -->
+            <plugin>
+                <groupId>org.owasp</groupId>
+                <artifactId>dependency-check-maven</artifactId>
+                <version>13.1.0</version>
+                <configuration>
+                    <!-- Fail on HIGH or CRITICAL findings; the default never fails. -->
+                    <failBuildOnCVSS>7</failBuildOnCVSS>
+                </configuration>
+            </plugin>
             <!-- Aplicar migraciones sin abrir la interfaz: mvn compile exec:java@migrate -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
