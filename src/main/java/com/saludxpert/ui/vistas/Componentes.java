@@ -203,10 +203,15 @@ public final class Componentes {
         /**
          * The typed text, whichever mode is being shown.
          *
-         * @return the (masked) password field, whose text property always holds the value
+         * @return the text property shared by the masked and the visible field
          */
-        public PasswordField campo() {
-            return oculto;
+        public javafx.beans.property.StringProperty texto() {
+            return oculto.textProperty();
+        }
+
+        /** Gives the keyboard focus to whichever field is currently shown. */
+        public void enfocar() {
+            (visible.isVisible() ? visible : oculto).requestFocus();
         }
     }
 }

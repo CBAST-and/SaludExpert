@@ -37,7 +37,7 @@ public final class VistaLogin extends FormularioDeEntrada {
 
         correo.setPromptText("Correo electrónico");
         correo.textProperty().bindBidirectional(vm.correo());
-        password.campo().textProperty().bindBidirectional(vm.password());
+        password.texto().bindBidirectional(vm.password());
 
         final Label titulo = etiqueta("Inicia sesión", "sx-titulo-formulario");
         final Label subtitulo = etiqueta("Ingresa con tu correo y tu contraseña.", "sx-subtitulo");
@@ -78,7 +78,7 @@ public final class VistaLogin extends FormularioDeEntrada {
             reactivar();
             vm.password().set("");
             mostrarError(fallo.mensaje());
-            password.campo().requestFocus();
+            password.enfocar();
         }
     }
 

@@ -32,8 +32,8 @@ public final class VistaPrimerArranque extends FormularioDeEntrada {
 
         correo.setPromptText("Correo del administrador");
         correo.textProperty().bindBidirectional(vm.correo());
-        password.campo().textProperty().bindBidirectional(vm.password());
-        confirmacion.campo().textProperty().bindBidirectional(vm.confirmacion());
+        password.texto().bindBidirectional(vm.password());
+        confirmacion.texto().bindBidirectional(vm.confirmacion());
 
         final Label titulo = etiqueta("Primer arranque", "sx-titulo-formulario");
         final Label subtitulo = etiqueta("Paso 1 de 2. Crea la cuenta del administrador. Con ella configurarás el centro "

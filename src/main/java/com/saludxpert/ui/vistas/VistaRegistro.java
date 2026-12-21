@@ -93,8 +93,8 @@ public final class VistaRegistro extends FormularioDeEntrada {
         configurarFecha();
 
         correo.textProperty().bindBidirectional(vm.correo());
-        password.campo().textProperty().bindBidirectional(vm.password());
-        confirmacion.campo().textProperty().bindBidirectional(vm.confirmacion());
+        password.texto().bindBidirectional(vm.password());
+        confirmacion.texto().bindBidirectional(vm.confirmacion());
         nombre.textProperty().bindBidirectional(vm.nombre());
         apellido.textProperty().bindBidirectional(vm.apellido());
         cedula.textProperty().bindBidirectional(vm.cedula());

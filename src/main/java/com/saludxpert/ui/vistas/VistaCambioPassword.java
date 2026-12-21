@@ -32,9 +32,9 @@ public final class VistaCambioPassword extends FormularioDeEntrada {
         this.vm = vm;
         this.alCambiar = alCambiar;
 
-        actual.campo().textProperty().bindBidirectional(vm.actual());
-        nueva.campo().textProperty().bindBidirectional(vm.nueva());
-        confirmacion.campo().textProperty().bindBidirectional(vm.confirmacion());
+        actual.texto().bindBidirectional(vm.actual());
+        nueva.texto().bindBidirectional(vm.nueva());
+        confirmacion.texto().bindBidirectional(vm.confirmacion());
 
         final Label titulo = etiqueta("Cambia tu contraseña", "sx-titulo-formulario");
         titulo.setWrapText(true);
