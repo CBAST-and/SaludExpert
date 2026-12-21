@@ -99,6 +99,29 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
             </plugin>
+            <!-- Fails fast with a clear message when Maven runs on a JDK older than 21,
+                 instead of a confusing UnsupportedClassVersionError at runtime. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>enforce-java</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[21,)</version>
+                                    <message>SaludXpert necesita JDK 21 o superior. Apunta JAVA_HOME a un JDK 21+ y vuelve a intentarlo (en PowerShell: $env:JAVA_HOME='ruta\a\un\jdk-21').</message>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- API documentation: mvn javadoc:javadoc (output in target/reports/apidocs) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

@@ -45,7 +45,10 @@ with a single login for patients, doctors, receptionists and administrators.
 
 ## Prerequisites
 
-- JDK 21 or newer
+- JDK 21 or newer. If your default `java` is older, point `JAVA_HOME` at a
+  JDK 21+ installation before running Maven (PowerShell:
+  `$env:JAVA_HOME='C:\Program Files\Java\jdk-21'`); the build fails fast
+  otherwise.
 - Maven 3.9 or newer (or your IDE's bundled Maven)
 - A MySQL/MariaDB server only if you want to run the application or the
   database-backed tests
