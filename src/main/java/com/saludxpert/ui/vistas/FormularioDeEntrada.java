@@ -10,8 +10,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 /**
- * Base de las pantallas de entrada de dos mitades (panel de marca a la izquierda y formulario blanco a la derecha):
- * dibuja el marco, el botón de cerrar y el área de mensajes, y deja a cada pantalla solo sus campos.
+ * Base for the two-half entry screens (brand panel on the left, white form on
+ * the right): it draws the frame, the close button and the message area, so
+ * each screen only adds its fields.
  */
 abstract class FormularioDeEntrada extends HBox {
 
@@ -19,7 +20,12 @@ abstract class FormularioDeEntrada extends HBox {
     protected final Label aviso = Componentes.etiqueta("", "sx-aviso");
     protected final VBox formulario = new VBox(14);
 
+    /**
+     * @param marca  left brand panel
+     * @param alSalir what to run when the close button is pressed
+     */
     FormularioDeEntrada(final PanelMarca marca, final Runnable alSalir) {
+        // Empty messages collapse instead of leaving a gap.
         error.visibleProperty().bind(Bindings.isNotEmpty(error.textProperty()));
         error.managedProperty().bind(error.visibleProperty());
         aviso.visibleProperty().bind(Bindings.isNotEmpty(aviso.textProperty()));
@@ -39,6 +45,7 @@ abstract class FormularioDeEntrada extends HBox {
         derecha.setMinWidth(PanelMarca.ANCHO);
         derecha.setPrefWidth(PanelMarca.ANCHO);
 
+        // Borderless window: dragging the brand panel or the top bar moves it.
         Componentes.hacerArrastrable(marca);
         Componentes.hacerArrastrable(barra);
         setMinSize(PanelMarca.ANCHO * 2, PanelMarca.ALTO);
@@ -46,7 +53,11 @@ abstract class FormularioDeEntrada extends HBox {
         getChildren().addAll(marca, derecha);
     }
 
-    /** Muestra un mensaje de error (vacío lo oculta). */
+    /**
+     * Shows an error message (empty hides it).
+     *
+     * @param mensaje message to show, or null/empty to clear it
+     */
     public void mostrarError(final String mensaje) {
         aviso.setText("");
         error.setText(mensaje == null ? "" : mensaje);

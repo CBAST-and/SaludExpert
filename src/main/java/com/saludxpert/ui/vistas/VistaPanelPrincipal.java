@@ -16,11 +16,17 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Marco de la aplicación con la cabecera (logo, centro, usuario y cerrar sesión). Por ahora el contenido es
- * provisional: las pantallas de cada rol se agregan en los siguientes avances.
+ * Application frame with the header (logo, center, user and logout). For now
+ * the content is provisional: each role's screens are added in later
+ * increments.
  */
 public final class VistaPanelPrincipal extends BorderPane {
 
+    /**
+     * @param sesion          current session (shown in the header)
+     * @param nombreCentro    center name for the header
+     * @param alCerrarSesion   what to run when "Cerrar sesión" is pressed
+     */
     public VistaPanelPrincipal(final Sesion sesion, final String nombreCentro, final Runnable alCerrarSesion) {
         getStyleClass().add("sx-fondo-aplicacion");
 

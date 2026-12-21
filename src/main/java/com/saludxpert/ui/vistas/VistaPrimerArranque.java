@@ -10,7 +10,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 
-/** Asistente de primer arranque: crea la cuenta del administrador. */
+/** First-run wizard step 1: creates the administrator account. */
 public final class VistaPrimerArranque extends FormularioDeEntrada {
 
     private final PrimerArranqueViewModel vm;
@@ -20,6 +20,11 @@ public final class VistaPrimerArranque extends FormularioDeEntrada {
     private final Componentes.ContrasenaCampo password = Componentes.campoContrasena("Contraseña");
     private final Componentes.ContrasenaCampo confirmacion = Componentes.campoContrasena("Repite la contraseña");
 
+    /**
+     * @param vm         view model bound to the fields
+     * @param alTerminar called once the administrator exists (the caller moves to step 2)
+     * @param alSalir    what to run when the window is closed
+     */
     public VistaPrimerArranque(final PrimerArranqueViewModel vm, final Runnable alTerminar, final Runnable alSalir) {
         super(new PanelMarca("¡Bienvenido!", "Vamos a dejar el sistema listo en un minuto."), alSalir);
         this.vm = vm;
@@ -43,6 +48,7 @@ public final class VistaPrimerArranque extends FormularioDeEntrada {
                 requisitos, error, Componentes.espacio(10), crear);
     }
 
+    /** Runs the creation off the UI thread, disabling the button meanwhile. */
     private void intentar() {
         mostrarError("");
         crear.setDisable(true);

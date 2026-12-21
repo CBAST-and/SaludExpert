@@ -22,9 +22,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 /**
- * Asistente de primer arranque, paso 2: configurar el centro (nombre, zona horaria, reglas de agendamiento y horario
- * semanal). Mismo marco que las demás pantallas de entrada; los campos van en un área con desplazamiento y el mensaje
- * de error y los botones quedan siempre visibles.
+ * First-run wizard step 2: configure the center (name, time zone, booking rules
+ * and weekly schedule). Same frame as the other entry screens; the fields sit in
+ * a scrollable area while the error message and the buttons stay visible.
  */
 public final class VistaConfiguracionCentro extends FormularioDeEntrada {
 
@@ -41,8 +41,11 @@ public final class VistaConfiguracionCentro extends FormularioDeEntrada {
     private final TextField maxCitasPendientes = new TextField();
 
     /**
-     * @param alTerminar qué hacer cuando el centro quedó configurado, o cuando se pulsa "Omitir por ahora" (en ese
-     *                   caso el centro conserva la configuración con la que ya estaba)
+     * @param vm         view model bound to the fields
+     * @param alTerminar what to do once the center is configured, or when "Omitir
+     *                   por ahora" is pressed (the center keeps its current
+     *                   configuration in that case)
+     * @param alSalir    what to run when the window is closed
      */
     public VistaConfiguracionCentro(final ConfiguracionCentroViewModel vm, final Runnable alTerminar,
             final Runnable alSalir) {
@@ -107,6 +110,7 @@ public final class VistaConfiguracionCentro extends FormularioDeEntrada {
                 error, Componentes.espacio(4), guardar, filaOmitir);
     }
 
+    /** Fills the time-zone selector, keeping the current value selectable even if unsorted. */
     private void configurarZona() {
         final List<String> zonas = new ArrayList<>(ConfiguracionCentroViewModel.zonasHorarias());
         final String actual = vm.zonaHoraria().get();
@@ -118,6 +122,7 @@ public final class VistaConfiguracionCentro extends FormularioDeEntrada {
         zonaHoraria.getStyleClass().add("sx-selector");
     }
 
+    /** One row per weekday: "attends" checkbox plus start/end time fields (disabled when unchecked). */
     private static HBox filaDelDia(final ConfiguracionCentroViewModel.DiaEditable dia) {
         final CheckBox atiende = new CheckBox(dia.nombre());
         atiende.setMinWidth(110);
@@ -142,6 +147,7 @@ public final class VistaConfiguracionCentro extends FormularioDeEntrada {
         return fila;
     }
 
+    /** Runs the save off the UI thread, disabling the button meanwhile. */
     private void intentar() {
         mostrarError("");
         guardar.setDisable(true);

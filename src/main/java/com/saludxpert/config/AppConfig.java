@@ -12,15 +12,17 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * Configuración de la aplicación. Se arma por capas; la última que defina un
- * valor gana:
+ * Application configuration. It is assembled in layers; the last one that
+ * defines a value wins:
  * <ol>
- *   <li>application.properties empaquetado (valores por defecto, sin secretos)</li>
+ *   <li>packaged application.properties (defaults, no secrets)</li>
  *   <li>~/.saludxpert/application.properties</li>
- *   <li>config/application.local.properties (carpeta de trabajo)</li>
- *   <li>el archivo indicado en la variable SALUDXPERT_CONFIG</li>
- *   <li>variables de entorno SALUDXPERT_DB_*</li>
+ *   <li>config/application.local.properties (working directory)</li>
+ *   <li>the file named by the SALUDXPERT_CONFIG variable</li>
+ *   <li>SALUDXPERT_DB_* environment variables</li>
  * </ol>
+ *
+ * @param database connection settings resolved from all layers
  */
 public record AppConfig(DatabaseConfig database) {
 
@@ -33,7 +35,12 @@ public record AppConfig(DatabaseConfig database) {
             "SALUDXPERT_DB_PASSWORD", "db.password",
             "SALUDXPERT_DB_POOL_SIZE", "db.pool.size");
 
-    /** Carga la configuración real del entorno actual. */
+    /**
+     * Loads the real configuration of the current environment.
+     *
+     * @return the merged configuration
+     * @throws ConfigException if a configuration file cannot be read or a value is invalid
+     */
     public static AppConfig load() {
         final Map<String, String> env = System.getenv();
         final List<Path> files = new ArrayList<>();
@@ -46,7 +53,13 @@ public record AppConfig(DatabaseConfig database) {
         return load(env, files);
     }
 
-    /** Variante con entradas explícitas, pensada para pruebas. */
+    /**
+     * Variant with explicit inputs, intended for tests.
+     *
+     * @param env   environment variables to consider
+     * @param files configuration files, in increasing priority order (missing ones are ignored)
+     * @return the merged configuration
+     */
     static AppConfig load(final Map<String, String> env, final List<Path> files) {
         final Properties merged = new Properties();
         readClasspathDefaults(merged);

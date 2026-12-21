@@ -15,18 +15,27 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
 
-/** Piezas reutilizables de la interfaz, con el aspecto original de SaludXpert. */
+/** Reusable interface pieces with SaludXpert's original look. */
 public final class Componentes {
 
     private Componentes() {
     }
 
+    /**
+     * @param texto   label text
+     * @param claseCss style class applied
+     * @return a styled label
+     */
     public static Label etiqueta(final String texto, final String claseCss) {
         final Label etiqueta = new Label(texto);
         etiqueta.getStyleClass().add(claseCss);
         return etiqueta;
     }
 
+    /**
+     * @param texto button text
+     * @return a full-width primary (default) button
+     */
     public static Button botonPrimario(final String texto) {
         final Button boton = new Button(texto);
         boton.getStyleClass().add("sx-boton-primario");
@@ -35,19 +44,32 @@ public final class Componentes {
         return boton;
     }
 
+    /**
+     * @param texto button text
+     * @return a secondary button
+     */
     public static Button botonSecundario(final String texto) {
         final Button boton = new Button(texto);
         boton.getStyleClass().add("sx-boton-secundario");
         return boton;
     }
 
+    /**
+     * @param texto link text
+     * @return a button styled as a link
+     */
     public static Button enlace(final String texto) {
         final Button boton = new Button(texto);
         boton.getStyleClass().add("sx-enlace");
         return boton;
     }
 
-    /** Botón "X" para cerrar una ventana sin bordes. */
+    /**
+     * "X" button to close a borderless window.
+     *
+     * @param accion what to run when clicked
+     * @return the close button (its icon inverts on hover)
+     */
     public static Button botonCerrar(final Runnable accion) {
         final Button boton = new Button();
         boton.setGraphic(Recursos.icono("salirnegro.png", 18));
@@ -59,7 +81,13 @@ public final class Componentes {
         return boton;
     }
 
-    /** Un campo de texto con su ícono a la izquierda y una línea inferior que se resalta al enfocarlo. */
+    /**
+     * Text field with an icon on the left and an underline highlighted on focus.
+     *
+     * @param icono  icon file name inside the images folder
+     * @param entrada the input control
+     * @return the container row
+     */
     public static HBox campo(final String icono, final TextInputControl entrada) {
         entrada.getStyleClass().add("sx-campo");
         HBox.setHgrow(entrada, Priority.ALWAYS);
@@ -69,7 +97,12 @@ public final class Componentes {
         return contenedor;
     }
 
-    /** Un campo de texto sin ícono, con la misma línea inferior que {@link #campo}. */
+    /**
+     * Text field without an icon, with the same underline as {@link #campo}.
+     *
+     * @param entrada the input control
+     * @return the container row
+     */
     public static HBox campoSinIcono(final TextInputControl entrada) {
         entrada.getStyleClass().add("sx-campo");
         HBox.setHgrow(entrada, Priority.ALWAYS);
@@ -79,12 +112,19 @@ public final class Componentes {
         return contenedor;
     }
 
-    /** Un campo de contraseña con el ojito para mostrar u ocultar lo escrito. */
+    /**
+     * @param indicacion prompt text
+     * @return a password field with a show/hide toggle
+     */
     public static ContrasenaCampo campoContrasena(final String indicacion) {
         return new ContrasenaCampo(indicacion);
     }
 
-    /** Hace que arrastrar este nodo mueva la ventana (para ventanas sin bordes). */
+    /**
+     * Makes dragging this node move the window (for borderless windows).
+     *
+     * @param nodo the drag handle
+     */
     public static void hacerArrastrable(final Node nodo) {
         final double[] desfase = new double[2];
         nodo.setOnMousePressed(e -> {
@@ -99,6 +139,10 @@ public final class Componentes {
         });
     }
 
+    /**
+     * @param alto fixed height in pixels
+     * @return an empty spacer of that height
+     */
     public static Region espacio(final double alto) {
         final Region region = new Region();
         region.setMinHeight(alto);
@@ -106,11 +150,16 @@ public final class Componentes {
         return region;
     }
 
+    /**
+     * @param arriba vertical padding
+     * @param lados  horizontal padding
+     * @return symmetric insets
+     */
     public static Insets relleno(final double arriba, final double lados) {
         return new Insets(arriba, lados, arriba, lados);
     }
 
-    /** Campo de contraseña con ícono de candado y ojito. */
+    /** Password field with a lock icon and a show/hide toggle. */
     public static final class ContrasenaCampo extends HBox {
 
         private final PasswordField oculto = new PasswordField();
@@ -140,6 +189,7 @@ public final class Componentes {
             getChildren().addAll(Recursos.icono("password.png", 22), pila, ojo);
         }
 
+        /** Swaps between the masked and the visible field, keeping the text in sync. */
         private void alternar() {
             final boolean mostrar = !visible.isVisible();
             visible.setVisible(mostrar);
@@ -150,7 +200,11 @@ public final class Componentes {
             (mostrar ? visible : oculto).requestFocus();
         }
 
-        /** El texto escrito, sea cual sea el modo en que se está mostrando. */
+        /**
+         * The typed text, whichever mode is being shown.
+         *
+         * @return the (masked) password field, whose text property always holds the value
+         */
         public PasswordField campo() {
             return oculto;
         }

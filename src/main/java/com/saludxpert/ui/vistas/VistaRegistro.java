@@ -32,8 +32,9 @@ import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
 /**
- * Pantalla de registro de pacientes (autorregistro). Mismo marco que el inicio de sesión; como el formulario es largo,
- * los campos van en un área con desplazamiento y el mensaje de error y el botón quedan siempre visibles.
+ * Patient registration screen (self-registration). Same frame as login; since
+ * the form is long, the fields sit in a scrollable area while the error message
+ * and the button stay visible.
  */
 public final class VistaRegistro extends FormularioDeEntrada {
 
@@ -63,8 +64,10 @@ public final class VistaRegistro extends FormularioDeEntrada {
     private final TextArea antecedentes = new TextArea();
 
     /**
-     * @param alRegistrar qué hacer cuando la cuenta se creó correctamente
-     * @param alVolver    qué hacer al pulsar "Volver al inicio de sesión"
+     * @param vm          view model bound to the fields
+     * @param alRegistrar what to do when the account was created successfully
+     * @param alVolver    what to do when "Volver al inicio de sesión" is pressed
+     * @param alSalir     what to run when the window is closed
      */
     public VistaRegistro(final RegistroViewModel vm, final Runnable alRegistrar, final Runnable alVolver,
             final Runnable alSalir) {
@@ -142,6 +145,7 @@ public final class VistaRegistro extends FormularioDeEntrada {
                 error, Componentes.espacio(4), crear, filaVolver);
     }
 
+    /** Configures the date picker with a strict dd/MM/yyyy converter. */
     private void configurarFecha() {
         fechaNacimiento.setPromptText("dd/mm/aaaa");
         fechaNacimiento.setMaxWidth(Double.MAX_VALUE);
@@ -160,12 +164,14 @@ public final class VistaRegistro extends FormularioDeEntrada {
                 try {
                     return LocalDate.parse(texto.trim(), FORMATO_FECHA);
                 } catch (DateTimeParseException e) {
+                    // An unparseable text simply leaves the value empty; the domain reports what is missing.
                     return null;
                 }
             }
         });
     }
 
+    /** A combo box whose items are displayed with the given label function. */
     private static <T> ComboBox<T> selector(final String indicacion, final List<T> opciones,
             final Function<T, String> etiqueta) {
         final ComboBox<T> combo = new ComboBox<>(FXCollections.observableArrayList(opciones));
@@ -186,6 +192,7 @@ public final class VistaRegistro extends FormularioDeEntrada {
         return combo;
     }
 
+    /** Runs the registration off the UI thread, disabling the button meanwhile. */
     private void intentar() {
         mostrarError("");
         crear.setDisable(true);

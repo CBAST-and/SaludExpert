@@ -13,10 +13,10 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 /**
- * Ventana de arranque de la Etapa 1. Su único propósito es comprobar que el
- * proyecto compila y se ejecuta en cualquier IDE, y que el tema (tokens de
- * diseño) y los recursos originales se cargan correctamente.
- * Las pantallas reales llegan en la Etapa 6.
+ * Startup window. Its purpose is to check that the project compiles and runs
+ * from any IDE, and that the theme (design tokens) and the original resources
+ * load correctly. It does not connect to the database: the full screen flow is
+ * driven by {@code ui.Navegador} in later stages.
  */
 public final class App extends Application {
 
@@ -25,6 +25,11 @@ public final class App extends Application {
     private static final double WINDOW_HEIGHT = 500;
     private static final String TAGLINE = "Citas rápidas, salud eficiente.";
 
+    /**
+     * Builds and shows the splash window.
+     *
+     * @param stage primary stage provided by JavaFX
+     */
     @Override
     public void start(final Stage stage) {
         final ImageView logo = new ImageView(loadImage("images/sxp_logo.png"));

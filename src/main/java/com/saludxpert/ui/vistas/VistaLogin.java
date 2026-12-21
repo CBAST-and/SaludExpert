@@ -13,7 +13,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 
-/** Pantalla de inicio de sesión (mismo diseño que la v1: degradado a la izquierda, formulario blanco a la derecha). */
+/** Login screen (same design as v1: gradient on the left, white form on the right). */
 public final class VistaLogin extends FormularioDeEntrada {
 
     private final LoginViewModel vm;
@@ -23,8 +23,11 @@ public final class VistaLogin extends FormularioDeEntrada {
     private final Componentes.ContrasenaCampo password = Componentes.campoContrasena("Contraseña");
 
     /**
-     * @param alRegistrarse qué hacer al pulsar "Regístrate"; si es null, el enlace no se muestra
-     * @param aviso         mensaje informativo inicial (por ejemplo, "Administrador creado"); puede ser null
+     * @param vm          view model bound to the fields
+     * @param alIniciar   called with the session when login succeeds
+     * @param alSalir     what to run when the window is closed
+     * @param alRegistrarse what to run when "Regístrate" is pressed; if null, the link is not shown
+     * @param aviso       initial informational message (for example "Administrador creado"); may be null
      */
     public VistaLogin(final LoginViewModel vm, final Consumer<Sesion> alIniciar, final Runnable alSalir,
             final Runnable alRegistrarse, final String aviso) {
@@ -57,6 +60,7 @@ public final class VistaLogin extends FormularioDeEntrada {
         }
     }
 
+    /** Runs the login off the UI thread, disabling the button meanwhile. */
     private void intentar() {
         mostrarError("");
         entrar.setDisable(true);

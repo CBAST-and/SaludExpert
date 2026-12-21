@@ -10,12 +10,18 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.control.Label;
 
-/** Panel izquierdo con el degradado, el nombre, el lema y la ilustración, común a las pantallas de entrada. */
+/** Left panel with the gradient, name, tagline and illustration, shared by the entry screens. */
 public final class PanelMarca extends StackPane {
 
+    /** Fixed panel width in pixels. */
     public static final double ANCHO = 430;
+    /** Fixed panel height in pixels. */
     public static final double ALTO = 670;
 
+    /**
+     * @param titulo  main headline
+     * @param detalle supporting sentence
+     */
     public PanelMarca(final String titulo, final String detalle) {
         getStyleClass().add("sx-degradado");
         setMinSize(ANCHO, ALTO);

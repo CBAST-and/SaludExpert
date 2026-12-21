@@ -34,9 +34,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Decide qué pantalla se muestra y cuándo: carga, error, primer arranque (administrador y configuración del centro),
- * inicio de sesión, registro, cambio de contraseña y panel principal. Cada pantalla vive en su propia ventana; al
- * pasar a la siguiente se cierra la anterior.
+ * Decides which screen is shown and when: loading, error, first run
+ * (administrator and center configuration), login, registration, password
+ * change and main panel. Each screen lives in its own window; when moving to
+ * the next one, the previous is closed.
  */
 public final class Navegador {
 
@@ -44,14 +45,14 @@ public final class Navegador {
     private static final double ANCHO_PRINCIPAL = 1350;
     private static final double ALTO_PRINCIPAL = 785;
 
-    /** Lo que el paso 2 del asistente necesita: la sesión del administrador recién creado y lo que hay configurado. */
+    /** What step 2 of the wizard needs: the new administrator's session and the current settings. */
     private record PreparacionCentro(Sesion sesion, ConfiguracionCentro configuracion, List<TramoHorario> horario) {
     }
 
     private Servicios servicios;
     private Stage actual;
 
-    /** Arranca la aplicación: muestra la pantalla de carga y empieza a prepararlo todo. */
+    /** Starts the application: shows the loading screen and begins preparing everything. */
     public void iniciar() {
         cerrarServicios();
         final VistaCarga vista = new VistaCarga();
@@ -69,6 +70,7 @@ public final class Navegador {
         vista.enlazar(tarea.progressProperty(), tarea.messageProperty());
         tarea.setOnSucceeded(e -> {
             final Arranque.Estado estado = tarea.getValue();
+            // Brief pause so the full progress bar is visible before switching screens.
             final PauseTransition pausa = new PauseTransition(Duration.millis(450));
             pausa.setOnFinished(f -> arrancado(estado));
             pausa.play();
@@ -91,7 +93,7 @@ public final class Navegador {
         }
     }
 
-    // ---------------------------------------------------------------------------- pantallas
+    // ---------------------------------------------------------------------------- screens
 
     private void mostrarError(final String mensaje) {
         mostrar(ventanaSinBordes(new VistaError(mensaje, this::iniciar, this::salir), VistaCarga.ANCHO, VistaCarga.ALTO));
@@ -105,9 +107,10 @@ public final class Navegador {
     }
 
     /**
-     * Paso 2 del asistente: con las credenciales del administrador recién creado inicia su sesión (sin hacerle escribir
-     * todo otra vez) y lee la configuración actual del centro. Si algo falla, el administrador ya existe: se vuelve al
-     * inicio de sesión como antes.
+     * Step 2 of the wizard: logs in with the just-created administrator
+     * credentials (without asking for them again) and reads the current center
+     * settings. If anything fails, the administrator already exists, so it falls
+     * back to the login screen.
      */
     private void prepararConfiguracionDelCentro(final String correo, final String password) {
         Tareas.enSegundoPlano(() -> {
@@ -124,6 +127,8 @@ public final class Navegador {
         final Sesion sesion = preparacion.sesion();
         final ConfiguracionCentroViewModel vm = new ConfiguracionCentroViewModel(preparacion.configuracion(),
                 preparacion.horario(), (configuracion, horario) -> {
+                    // Two calls, not one transaction: if the second fails, the schedule is
+                    // already saved and retrying is safe.
                     servicios.horarios.establecerHorarioCentro(sesion, horario);
                     servicios.horarios.actualizarConfiguracion(sesion, configuracion);
                 });
@@ -190,13 +195,13 @@ public final class Navegador {
         mostrarLogin(null);
     }
 
-    /** Cierra la aplicación liberando la base de datos. */
+    /** Closes the application, releasing the database. */
     public void salir() {
         cerrarServicios();
         Platform.exit();
     }
 
-    /** Libera los recursos (se llama también al cerrar la aplicación). */
+    /** Releases resources (also called when the application closes). */
     public void cerrarServicios() {
         if (servicios != null) {
             servicios.close();
@@ -204,7 +209,7 @@ public final class Navegador {
         }
     }
 
-    // ---------------------------------------------------------------------------- ventanas
+    // ---------------------------------------------------------------------------- windows
 
     private static Stage ventanaSinBordes(final Parent raiz, final double ancho, final double alto) {
         return ventana(raiz, ancho, alto, StageStyle.UNDECORATED);
@@ -222,7 +227,7 @@ public final class Navegador {
         return ventana;
     }
 
-    /** Muestra la nueva ventana y cierra la anterior (en ese orden, para que nunca quede la aplicación sin ventanas). */
+    /** Shows the new window and closes the previous one (in that order, so the app never has zero windows). */
     private void mostrar(final Stage nueva) {
         final Stage anterior = actual;
         actual = nueva;
@@ -233,6 +238,7 @@ public final class Navegador {
         }
     }
 
+    /** Maps a startup failure to a message: configuration and database errors are already user-facing. */
     private static String mensajeDeError(final Throwable causa) {
         if (causa instanceof ConfigException || causa instanceof DbException) {
             return causa.getMessage();

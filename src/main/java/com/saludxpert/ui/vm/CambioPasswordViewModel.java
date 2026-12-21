@@ -9,12 +9,18 @@ import javafx.beans.property.StringProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Lógica de la pantalla de cambio de contraseña (obligatorio cuando se entra con una contraseña temporal). */
+/** Logic of the password-change screen (mandatory when logging in with a temporary password). */
 public final class CambioPasswordViewModel {
 
-    /** Lo que hace falta del servicio de autenticación. */
+    /** What it needs from the authentication service. */
     @FunctionalInterface
     public interface CambioPassword {
+        /**
+         * @param sesion session whose password changes
+         * @param actual current password
+         * @param nueva  new password
+         * @return the updated session
+         */
         Sesion cambiar(Sesion sesion, String actual, String nueva);
     }
 
@@ -26,24 +32,36 @@ public final class CambioPasswordViewModel {
     private final StringProperty nueva = new SimpleStringProperty("");
     private final StringProperty confirmacion = new SimpleStringProperty("");
 
+    /**
+     * @param sesion session that must change its password
+     * @param cambio change operation (normally {@code AutenticacionServicio::cambiarPassword})
+     */
     public CambioPasswordViewModel(final Sesion sesion, final CambioPassword cambio) {
         this.sesion = sesion;
         this.cambio = cambio;
     }
 
+    /** @return the current-password field property */
     public StringProperty actual() {
         return actual;
     }
 
+    /** @return the new-password field property */
     public StringProperty nueva() {
         return nueva;
     }
 
+    /** @return the confirmation field property */
     public StringProperty confirmacion() {
         return confirmacion;
     }
 
-    /** @return la sesión actualizada, ya sin la obligación de cambiar la contraseña */
+    /**
+     * Tries to change the password. Meant to run on a background thread.
+     *
+     * @return the updated session (no longer flagged to change password), or a
+     *         user-facing failure message
+     */
     public Resultado<Sesion> cambiar() {
         final String a = actual.get() == null ? "" : actual.get();
         final String n = nueva.get() == null ? "" : nueva.get();

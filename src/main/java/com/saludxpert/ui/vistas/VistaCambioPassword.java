@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 
-/** Pantalla de cambio de contraseña, obligatoria al entrar con una contraseña temporal. */
+/** Password-change screen, mandatory when logging in with a temporary password. */
 public final class VistaCambioPassword extends FormularioDeEntrada {
 
     private final CambioPasswordViewModel vm;
@@ -21,6 +21,11 @@ public final class VistaCambioPassword extends FormularioDeEntrada {
     private final Componentes.ContrasenaCampo nueva = Componentes.campoContrasena("Contraseña nueva");
     private final Componentes.ContrasenaCampo confirmacion = Componentes.campoContrasena("Repite la contraseña nueva");
 
+    /**
+     * @param vm       view model bound to the fields
+     * @param alCambiar called with the updated session when the change succeeds
+     * @param alSalir  what to run when the window is closed
+     */
     public VistaCambioPassword(final CambioPasswordViewModel vm, final Consumer<Sesion> alCambiar,
             final Runnable alSalir) {
         super(new PanelMarca("Un último paso", "Elige una contraseña que solo tú conozcas."), alSalir);
@@ -44,6 +49,7 @@ public final class VistaCambioPassword extends FormularioDeEntrada {
                 actual, nueva, confirmacion, requisitos, error, Componentes.espacio(10), cambiar);
     }
 
+    /** Runs the change off the UI thread, disabling the button meanwhile. */
     private void intentar() {
         mostrarError("");
         cambiar.setDisable(true);

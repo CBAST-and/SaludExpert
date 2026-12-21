@@ -11,9 +11,14 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-/** Pantalla que explica por qué no se pudo iniciar la aplicación y permite reintentar o salir. */
+/** Screen that explains why the application could not start and offers retry or exit. */
 public final class VistaError extends StackPane {
 
+    /**
+     * @param mensaje   user-facing explanation of the failure
+     * @param reintentar what to run when "Reintentar" is pressed
+     * @param salir     what to run when "Salir" is pressed
+     */
     public VistaError(final String mensaje, final Runnable reintentar, final Runnable salir) {
         getStyleClass().add("sx-degradado");
         setMinSize(VistaCarga.ANCHO, VistaCarga.ALTO);

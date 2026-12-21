@@ -4,16 +4,25 @@ import com.saludxpert.config.AppConfig;
 import com.saludxpert.db.Database;
 import java.time.Clock;
 
-/** Secuencia de arranque de la aplicación: configuración, base de datos, migraciones y servicios. */
+/** Startup sequence of the application: configuration, database, migrations and services. */
 public final class Arranque {
 
-    /** Avisa del avance a la pantalla de carga. */
+    /** Reports progress to the loading screen. */
     @FunctionalInterface
     public interface Progreso {
+        /**
+         * @param fraccion progress between 0 and 1
+         * @param mensaje  user-facing status message
+         */
         void avanzar(double fraccion, String mensaje);
     }
 
-    /** Resultado del arranque: los servicios listos y si todavía hay que crear el primer administrador. */
+    /**
+     * Result of a successful startup.
+     *
+     * @param servicios                  ready-to-use services (they own the open database)
+     * @param necesitaConfiguracionInicial whether the first administrator must still be created
+     */
     public record Estado(Servicios servicios, boolean necesitaConfiguracionInicial) {
     }
 
@@ -21,10 +30,14 @@ public final class Arranque {
     }
 
     /**
-     * Se ejecuta en un hilo de fondo.
+     * Opens configuration and database, applies migrations and builds the
+     * services. It is meant to run on a background thread. If anything fails
+     * after opening the database, the pool is closed before propagating.
      *
-     * @throws com.saludxpert.config.ConfigException si la configuración es inválida
-     * @throws com.saludxpert.db.DbException si no se puede conectar o actualizar la base de datos
+     * @param progreso progress callback for the loading screen
+     * @return the ready services
+     * @throws com.saludxpert.config.ConfigException if the configuration is invalid
+     * @throws com.saludxpert.db.DbException if the database cannot be reached or migrated
      */
     public static Estado ejecutar(final Progreso progreso) {
         progreso.avanzar(0.10, "Leyendo la configuración…");

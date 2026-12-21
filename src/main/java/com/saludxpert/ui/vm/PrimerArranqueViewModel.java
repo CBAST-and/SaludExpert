@@ -8,15 +8,21 @@ import javafx.beans.property.StringProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Lógica del asistente de primer arranque: crear la cuenta del administrador. */
+/** Logic of the first-run wizard step 1: create the administrator account. */
 public final class PrimerArranqueViewModel {
 
-    /** Lo que hace falta del servicio de primer arranque. */
+    /** What it needs from the first-run service. */
     @FunctionalInterface
     public interface CreacionAdministrador {
+        /**
+         * @param correo   administrator email
+         * @param password administrator password
+         * @return the created account
+         */
         Usuario crear(String correo, String password);
     }
 
+    /** Password requirements shown next to the form. */
     public static final String REQUISITOS_PASSWORD = "Al menos 10 caracteres, con letras y números.";
 
     private static final Logger LOG = LoggerFactory.getLogger(PrimerArranqueViewModel.class);
@@ -26,22 +32,33 @@ public final class PrimerArranqueViewModel {
     private final StringProperty password = new SimpleStringProperty("");
     private final StringProperty confirmacion = new SimpleStringProperty("");
 
+    /**
+     * @param creacion creation operation (normally {@code PrimerArranqueServicio::crearPrimerAdministrador})
+     */
     public PrimerArranqueViewModel(final CreacionAdministrador creacion) {
         this.creacion = creacion;
     }
 
+    /** @return the email field property */
     public StringProperty correo() {
         return correo;
     }
 
+    /** @return the password field property */
     public StringProperty password() {
         return password;
     }
 
+    /** @return the password confirmation field property */
     public StringProperty confirmacion() {
         return confirmacion;
     }
 
+    /**
+     * Tries to create the administrator. Meant to run on a background thread.
+     *
+     * @return the created account on success, or a user-facing failure message
+     */
     public Resultado<Usuario> crear() {
         final String c = correo.get() == null ? "" : correo.get().trim();
         final String p = password.get() == null ? "" : password.get();

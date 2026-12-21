@@ -30,12 +30,15 @@ import com.saludxpert.servicios.RegistroServicio;
 import java.time.Clock;
 
 /**
- * Raíz de composición: arma una sola vez todos los repositorios y servicios y los entrega a las pantallas.
- * Es el único lugar donde se decide con qué se construye cada servicio.
+ * Composition root: wires every repository and service once and hands them to
+ * the screens. It is the only place where it is decided what each service is
+ * built with.
  */
 public final class Servicios implements AutoCloseable {
 
+    /** Open database; closing this object closes it. */
     public final Database database;
+    /** Session of the person using the application right now. */
     public final SesionActual sesion = new SesionActual();
 
     public final AuditoriaServicio auditoria;
@@ -52,6 +55,10 @@ public final class Servicios implements AutoCloseable {
     public final EspecialidadServicio especialidades;
     public final PersonalServicio personal;
 
+    /**
+     * @param database open database (migrations already applied)
+     * @param reloj    clock shared by all services
+     */
     public Servicios(final Database database, final Clock reloj) {
         this.database = database;
         final Jdbc jdbc = new Jdbc(database.dataSource());

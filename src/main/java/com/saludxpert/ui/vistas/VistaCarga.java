@@ -11,16 +11,19 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-/** Pantalla de carga con el degradado, el nombre, el lema, una barra de progreso y mensajes de avance. */
+/** Loading screen with the gradient, name, tagline, a progress bar and progress messages. */
 public final class VistaCarga extends StackPane {
 
+    /** Fixed width in pixels. */
     public static final double ANCHO = 730;
+    /** Fixed height in pixels. */
     public static final double ALTO = 500;
 
     private final ProgressBar barra = new ProgressBar(0);
     private final Label mensaje = etiqueta("Iniciando…", "sx-texto-blanco");
     private final Label porcentaje = etiqueta("0 %", "sx-texto-blanco");
 
+    /** Builds the screen in its initial state. */
     public VistaCarga() {
         getStyleClass().add("sx-degradado");
         setMinSize(ANCHO, ALTO);
@@ -43,14 +46,24 @@ public final class VistaCarga extends StackPane {
         getChildren().add(contenido);
     }
 
-    /** Enlaza la barra y los mensajes a una tarea en curso. */
+    /**
+     * Binds the bar and messages to a running task.
+     *
+     * @param progreso progress between 0 and 1
+     * @param texto    status message
+     */
     public void enlazar(final ReadOnlyDoubleProperty progreso, final ReadOnlyStringProperty texto) {
         barra.progressProperty().bind(progreso);
         mensaje.textProperty().bind(texto);
         porcentaje.textProperty().bind(progreso.multiply(100).asString("%.0f %%"));
     }
 
-    /** Para vistas previas: fija un estado sin tarea. */
+    /**
+     * For previews: sets a fixed state without a task.
+     *
+     * @param fraccion progress between 0 and 1
+     * @param texto    status message
+     */
     public void fijar(final double fraccion, final String texto) {
         barra.setProgress(fraccion);
         mensaje.setText(texto);

@@ -3,8 +3,13 @@ package com.saludxpert.config;
 import java.util.Properties;
 
 /**
- * Parámetros de conexión a la base de datos.
- * La contraseña nunca aparece en {@link #toString()} para que no llegue a los logs.
+ * Database connection settings. The password never appears in
+ * {@link #toString()} so it cannot leak into logs.
+ *
+ * @param url      JDBC URL (must start with "jdbc:")
+ * @param user     database user (required)
+ * @param password database password (empty string if not set)
+ * @param poolSize connection pool size (1-50)
  */
 public record DatabaseConfig(String url, String user, String password, int poolSize) {
 
@@ -30,7 +35,13 @@ public record DatabaseConfig(String url, String user, String password, int poolS
         }
     }
 
-    /** Construye la configuración a partir de propiedades ya combinadas. */
+    /**
+     * Builds the settings from already-merged properties.
+     *
+     * @param properties merged configuration (db.url, db.user, db.password, db.pool.size)
+     * @return the validated settings
+     * @throws ConfigException if a value is missing or invalid
+     */
     public static DatabaseConfig from(final Properties properties) {
         final String rawPool = properties.getProperty("db.pool.size", "5").trim();
         final int pool;
@@ -46,6 +57,7 @@ public record DatabaseConfig(String url, String user, String password, int poolS
                 pool);
     }
 
+    /** @return a representation that never prints the password */
     @Override
     public String toString() {
         return "DatabaseConfig[url=" + url + ", user=" + user + ", password=****, poolSize=" + poolSize + "]";

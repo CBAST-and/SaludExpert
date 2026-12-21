@@ -18,14 +18,21 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Lógica de la pantalla de registro de pacientes. Solo convierte lo escrito en tipos del dominio; las reglas de cada
- * dato (cédula, teléfono, rangos, largos, contraseña) viven una sola vez en {@code dominio} y en el servicio.
+ * Logic of the patient registration screen. It only converts input into domain
+ * types; the rules for each value (cedula, phone, ranges, lengths, password)
+ * live once in {@code dominio} and in the service.
  */
 public final class RegistroViewModel {
 
-    /** Lo que hace falta del servicio de registro. */
+    /** What it needs from the registration service. */
     @FunctionalInterface
     public interface RegistroPaciente {
+        /**
+         * @param correo   email chosen
+         * @param password plain-text password
+         * @param datos    validated profile data
+         * @return the created patient
+         */
         Paciente registrar(String correo, String password, NuevoPaciente datos);
     }
 
@@ -49,75 +56,99 @@ public final class RegistroViewModel {
     private final StringProperty enfermedades = new SimpleStringProperty("");
     private final StringProperty antecedentes = new SimpleStringProperty("");
 
+    /**
+     * @param registro registration operation (normally {@code RegistroServicio::registrarPaciente})
+     */
     public RegistroViewModel(final RegistroPaciente registro) {
         this.registro = registro;
     }
 
+    /** @return the email field property */
     public StringProperty correo() {
         return correo;
     }
 
+    /** @return the password field property */
     public StringProperty password() {
         return password;
     }
 
+    /** @return the password confirmation field property */
     public StringProperty confirmacion() {
         return confirmacion;
     }
 
+    /** @return the first-name field property */
     public StringProperty nombre() {
         return nombre;
     }
 
+    /** @return the last-name field property */
     public StringProperty apellido() {
         return apellido;
     }
 
+    /** @return the cedula field property */
     public StringProperty cedula() {
         return cedula;
     }
 
+    /** @return the phone field property */
     public StringProperty telefono() {
         return telefono;
     }
 
+    /** @return the gender selector property */
     public ObjectProperty<Genero> genero() {
         return genero;
     }
 
+    /** @return the birth-date selector property */
     public ObjectProperty<LocalDate> fechaNacimiento() {
         return fechaNacimiento;
     }
 
+    /** @return the height field property (cm) */
     public StringProperty estatura() {
         return estatura;
     }
 
+    /** @return the weight field property (pounds) */
     public StringProperty peso() {
         return peso;
     }
 
+    /** @return the blood-type selector property */
     public ObjectProperty<TipoSangre> tipoSangre() {
         return tipoSangre;
     }
 
+    /** @return the insurance field property */
     public StringProperty seguro() {
         return seguro;
     }
 
+    /** @return the address field property */
     public StringProperty direccion() {
         return direccion;
     }
 
+    /** @return the diseases field property */
     public StringProperty enfermedades() {
         return enfermedades;
     }
 
+    /** @return the medical-background field property */
     public StringProperty antecedentes() {
         return antecedentes;
     }
 
-    /** Intenta registrar al paciente. Se ejecuta en un hilo de fondo: no toca la interfaz. */
+    /**
+     * Tries to register the patient. Meant to run on a background thread: it
+     * does not touch the interface.
+     *
+     * @return the created patient on success, or a user-facing failure message
+     */
     public Resultado<Paciente> registrar() {
         final String c = texto(correo);
         final String p = password.get() == null ? "" : password.get();
@@ -144,6 +175,7 @@ public final class RegistroViewModel {
         }
     }
 
+    /** Converts the form fields into a validated {@link NuevoPaciente}. */
     private NuevoPaciente datos() {
         if (genero.get() == null) {
             throw new ValidacionException("Selecciona tu género.");
@@ -184,6 +216,7 @@ public final class RegistroViewModel {
             return null;
         }
         try {
+            // Accepts both "150.5" and the local decimal comma "150,5".
             return new BigDecimal(texto.replace(',', '.'));
         } catch (NumberFormatException e) {
             throw new ValidacionException(mensaje);
