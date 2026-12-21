@@ -1,60 +1,58 @@
-# Línea base de diseño (Etapa 0)
+# Design baseline (Stage 0)
 
-Valores extraídos del código original (Java Swing, paquete `Vista`). El objetivo
-de la reconstrucción es mantener esta identidad visual. Los tokens viven en
+Values extracted from the original code (Java Swing, package `Vista`). The goal of
+the reconstruction is to preserve this visual identity. The tokens live in
 `src/main/resources/com/saludxpert/css/tokens.css`.
 
-## Paleta
+## Palette
 
-| Token | Valor | Origen en el original |
+| Token | Value | Origin in the original |
 |---|---|---|
-| `-sx-primary` | `#5379EB` | 53 usos; color principal de la interfaz |
-| `-sx-accent` | `#CC33FF` | Botones de registro del administrador (doctor, recepcionista, especialidad) |
-| `-sx-status` | `#632F88` | Etiqueta de estado de cita en la pantalla del doctor |
-| `-sx-surface` | `#FFFFFF` | 116 usos |
-| `-sx-surface-alt` | `#F2F2F2` | Fondos de paneles |
-| `-sx-border` | `#CCCCCC` | Bordes |
-| `-sx-border-strong` | `#292B2D` | Bordes de los campos de texto del doctor |
-| `-sx-ink` | `#333333` | Texto principal |
-| `-sx-muted` | `#666666` | 58 usos; texto secundario |
+| `-sx-primary` | `#5379EB` | 53 uses; main interface color |
+| `-sx-accent` | `#CC33FF` | Administrator registration buttons (doctor, receptionist, specialty) |
+| `-sx-status` | `#632F88` | Appointment status label on the doctor screen |
+| `-sx-surface` | `#FFFFFF` | 116 uses |
+| `-sx-surface-alt` | `#F2F2F2` | Panel backgrounds |
+| `-sx-border` | `#CCCCCC` | Borders |
+| `-sx-border-strong` | `#292B2D` | Doctor text-field borders |
+| `-sx-ink` | `#333333` | Main text |
+| `-sx-muted` | `#666666` | 58 uses; secondary text |
 
-### Colores del logo (`sxp_logo.png`)
+### Logo colors (`sxp_logo.png`)
 
-Azul aproximado `#0878B8` y morado aproximado `#683898`. Son distintos del azul
-de la interfaz (`#5379EB`); el morado del logo es el que se parece al acento
-`#CC33FF` y al `#632F88` del original. Los valores del logo son estimados a
-partir de los píxeles de la imagen, no un manual de marca.
+Approximate blue `#0878B8` and purple `#683898`. They differ from the interface blue
+(`#5379EB`); the logo purple is the one close to the accent `#CC33FF` and the
+original's `#632F88`. The logo values are estimated from image pixels, not from a
+brand manual.
 
-## Tipografía
+## Typography
 
-Roboto (título y texto) y Arial Narrow (etiquetas del perfil del paciente).
-Tamaños más usados: 14, 12, 18, 13 y 48 (título de bienvenida).
-El original dejaba `Dialog` (fuente por defecto de Swing) en 142 componentes;
-no es una decisión de diseño y se reemplaza por Roboto.
-Roboto no viene en Windows: en la Etapa 6 se empaqueta con la aplicación.
+Roboto (headings and text) and Arial Narrow (patient profile labels). Most used
+sizes: 14, 12, 18, 13 and 48 (welcome title). The original left `Dialog` (Swing's
+default font) on 142 components; that is not a design decision, and it is replaced
+by Roboto. Roboto is not bundled with Windows: it is packaged with the application
+in Stage 6.
 
-## Tamaños de ventana
+## Window sizes
 
-| Pantalla | Tamaño |
+| Screen | Size |
 |---|---|
-| Inicio | 730 x 500 |
-| Inicio de sesión | 430 x 670 |
-| Registro | 410 x 670 |
-| Paciente, Doctor, Recepcionista, Administrador | 1350 x 785 |
+| Home | 730 x 500 |
+| Login | 430 x 670 |
+| Registration | 410 x 670 |
+| Patient, Doctor, Receptionist, Administrator | 1350 x 785 |
 
-## Recursos
+## Resources
 
-Todas las imágenes y los 57 íconos SVG originales están en
-`src/main/resources/com/saludxpert/{images,icons}`, con nombres ASCII.
-`docs/assets-mapping.csv` relaciona cada nombre original con el nuevo.
+All images and the 57 original SVG icons are in
+`src/main/resources/com/saludxpert/{images,icons}` with ASCII names.
+`docs/assets-mapping.csv` relates each original name to the new one.
 
-## Pendientes para la Etapa 6
+## Stage 6 open items
 
-- **SVG:** JavaFX no dibuja SVG de forma nativa. Opciones: convertir los íconos
-  a PNG en 2 o 3 tamaños, o usar `SVGPath`. Se decide al migrar la primera
-  pantalla con íconos.
-- **Fotos de stock:** `istockphoto-523086961-612x612.jpg` parece una foto con
-  licencia de iStock. Confirmar que se tiene derecho de uso antes de
-  distribuir el instalador, o reemplazarla.
-- **Capturas de referencia:** tomar una captura de cada pantalla del programa
-  original para comparar la versión nueva lado a lado.
+- **SVG:** JavaFX does not render SVG natively. Options: convert the icons to PNG in
+  two or three sizes, or use `SVGPath`. Decided when the first screen with icons is migrated.
+- **Stock photo:** `istockphoto-523086961-612x612.jpg` looks like an iStock-licensed
+  photo. Confirm usage rights before distributing the installer, or replace it.
+- **Reference screenshots:** capture each screen of the original program to compare
+  the new version side by side.
