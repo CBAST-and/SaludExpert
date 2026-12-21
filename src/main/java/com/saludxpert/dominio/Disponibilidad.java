@@ -14,14 +14,16 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Cálculo de qué franjas se pueden reservar. Es lógica pura (sin base de datos ni reloj propio):
- * recibe todo lo necesario en una {@link Entrada} y por eso se puede probar con exactitud.
+ * Computes which slots can be booked. Pure logic (no database, no clock of its
+ * own): everything it needs arrives in an {@link Entrada}, which makes it
+ * exactly testable.
  *
- * <p>Una franja es reservable si cae dentro del horario efectivo del doctor ese día, no está ocupada,
- * el centro no está cerrado, y la fecha respeta la antelación mínima y los días máximos de anticipación.
- * El horario efectivo es el del centro, o, si el doctor tiene horario propio, la parte común de ambos.
- * Las franjas se generan desde el inicio de cada tramo, cada {@code duracionFranjaMin} minutos, y solo
- * se ofrece una franja si la cita completa cabe antes del fin del tramo.
+ * <p>A slot is bookable if it falls inside the doctor's effective schedule that
+ * day, is not taken, the center is not closed, and the date respects the minimum
+ * lead time and the maximum days ahead. The effective schedule is the center's
+ * schedule or, if the doctor has their own, the common part of both. Slots are
+ * generated from the start of each shift every {@code duracionFranjaMin} minutes,
+ * and a slot is only offered if the whole appointment fits before the shift ends.
  */
 public final class Disponibilidad {
 
@@ -31,14 +33,16 @@ public final class Disponibilidad {
     }
 
     /**
-     * Todo lo que influye en la disponibilidad de un doctor un día concreto.
+     * Everything that influences a doctor's availability on one day.
      *
-     * @param horarioCentro            tramos del centro de TODA la semana
-     * @param doctorTieneHorarioPropio si es false, el doctor atiende en el horario del centro
-     * @param horarioDoctor            tramos propios del doctor de TODA la semana (vacío si no tiene)
-     * @param motivoCierre             motivo si el centro está cerrado ese día; null si está abierto
-     * @param horasOcupadas            horas de ese día con una cita activa del doctor
-     * @param ahora                    fecha y hora actuales en la zona horaria del centro
+     * @param fecha                  the day being checked
+     * @param configuracion          center scheduling rules (slot length, lead time...)
+     * @param horarioCentro          center shifts for the WHOLE week
+     * @param doctorTieneHorarioPropio if false, the doctor works the center schedule
+     * @param horarioDoctor          doctor's own shifts for the WHOLE week (empty if none)
+     * @param motivoCierre           reason if the center is closed that day; null if open
+     * @param horasOcupadas          hours of that day with an active appointment for the doctor
+     * @param ahora                  current date and time in the center's time zone
      */
     public record Entrada(
             LocalDate fecha,
@@ -51,7 +55,12 @@ public final class Disponibilidad {
             LocalDateTime ahora) {
     }
 
-    /** Tramos en que el doctor puede atender ese día de la semana, ordenados. */
+    /**
+     * Shifts in which the doctor can attend that weekday, sorted.
+     *
+     * @param e availability input
+     * @return the doctor's shifts for the day, intersected with the center's
+     */
     public static List<TramoHorario> tramosEfectivos(final Entrada e) {
         final DayOfWeek dia = e.fecha().getDayOfWeek();
         final List<TramoHorario> centro = delDia(e.horarioCentro(), dia);
@@ -69,12 +78,18 @@ public final class Disponibilidad {
         return comunes;
     }
 
-    /** Las franjas que el horario permite ese día, ocupadas o no, sin mirar la antelación. */
+    /**
+     * The slots the schedule allows that day, taken or not, ignoring lead time.
+     *
+     * @param e availability input
+     * @return slot start times, distinct and sorted
+     */
     public static List<LocalTime> franjasDelHorario(final Entrada e) {
         final long paso = e.configuracion().duracionFranjaMin();
         final List<LocalTime> franjas = new ArrayList<>();
         for (final TramoHorario tramo : tramosEfectivos(e)) {
             LocalTime inicio = tramo.desde();
+            // A slot is offered only if the whole appointment fits in the shift.
             while (!inicio.plusMinutes(paso).isAfter(tramo.hasta()) && inicio.plusMinutes(paso).isAfter(inicio)) {
                 franjas.add(inicio);
                 inicio = inicio.plusMinutes(paso);
@@ -83,7 +98,12 @@ public final class Disponibilidad {
         return franjas.stream().distinct().sorted().toList();
     }
 
-    /** Las franjas que se pueden reservar ahora mismo. */
+    /**
+     * The slots that can be booked right now.
+     *
+     * @param e availability input
+     * @return bookable slot start times (empty if the date itself is rejected)
+     */
     public static List<LocalTime> franjasLibres(final Entrada e) {
         if (motivoDeFecha(e).isPresent()) {
             return List.of();
@@ -94,7 +114,14 @@ public final class Disponibilidad {
                 .toList();
     }
 
-    /** Por qué no se puede reservar esa hora; vacío si se puede. El mensaje está listo para mostrarse. */
+    /**
+     * Why that hour cannot be booked; empty if it can. The message is ready to
+     * be shown to the user.
+     *
+     * @param e              availability input
+     * @param horaSolicitada requested slot start (truncated to minutes)
+     * @return a user-facing reason, or empty if the slot is bookable
+     */
     public static Optional<String> motivoDeRechazo(final Entrada e, final LocalTime horaSolicitada) {
         final Optional<String> fecha = motivoDeFecha(e);
         if (fecha.isPresent()) {
@@ -119,6 +146,7 @@ public final class Disponibilidad {
         return Optional.empty();
     }
 
+    /** Why the date cannot be booked at all (past, too far ahead, closed, no schedule); empty if it can. */
     private static Optional<String> motivoDeFecha(final Entrada e) {
         final LocalDate hoy = e.ahora().toLocalDate();
         final int maxDias = e.configuracion().diasMaxAnticipacion();
@@ -144,6 +172,7 @@ public final class Disponibilidad {
         return Optional.empty();
     }
 
+    /** Whether the slot starts before the minimum lead time. */
     private static boolean muyPronto(final Entrada e, final LocalTime hora) {
         final LocalDateTime minimo = e.ahora().plusMinutes(e.configuracion().antelacionMinimaMin());
         return LocalDateTime.of(e.fecha(), hora).isBefore(minimo);
@@ -153,11 +182,17 @@ public final class Disponibilidad {
         return tramos.stream().filter(t -> t.dia() == dia).toList();
     }
 
-    /** Nombre del día en español ("lunes"). */
+    /**
+     * Spanish name of a weekday ("lunes"), used in user-facing messages.
+     *
+     * @param dia weekday
+     * @return the full name in Spanish
+     */
     public static String nombre(final DayOfWeek dia) {
         return dia.getDisplayName(TextStyle.FULL, ES);
     }
 
+    /** Spanish plural of a weekday name ("lunes" stays "lunes"). */
     private static String plural(final String nombreDia) {
         return nombreDia.endsWith("s") ? nombreDia : nombreDia + "s";
     }

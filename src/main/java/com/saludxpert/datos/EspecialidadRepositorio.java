@@ -3,11 +3,12 @@ package com.saludxpert.datos;
 import com.saludxpert.db.Jdbc;
 import com.saludxpert.db.Params;
 import com.saludxpert.db.RowMapper;
+import com.saludxpert.db.StatementBinder;
 import com.saludxpert.dominio.Especialidad;
 import java.util.List;
 import java.util.Optional;
 
-/** Catálogo de especialidades. */
+/** Specialty catalog ({@code especialidades}). */
 public final class EspecialidadRepositorio {
 
     private static final String SELECT = "SELECT id, nombre, descripcion FROM especialidades";
@@ -17,24 +18,44 @@ public final class EspecialidadRepositorio {
 
     private final Jdbc jdbc;
 
+    /**
+     * @param jdbc connection access
+     */
     public EspecialidadRepositorio(final Jdbc jdbc) {
         this.jdbc = jdbc;
     }
 
+    /** @return every specialty, ordered by name */
     public List<Especialidad> listar() {
-        return jdbc.query(SELECT + " ORDER BY nombre", com.saludxpert.db.StatementBinder.NONE, MAPPER);
+        return jdbc.query(SELECT + " ORDER BY nombre", StatementBinder.NONE, MAPPER);
     }
 
+    /**
+     * @param id specialty id
+     * @return the specialty, or empty
+     */
     public Optional<Especialidad> buscarPorId(final long id) {
         return jdbc.queryOne(SELECT + " WHERE id = ?", ps -> ps.setLong(1, id), MAPPER);
     }
 
-    /** La búsqueda no distingue mayúsculas ni acentos. */
+    /**
+     * Looks up by exact name (the database collation ignores case and accents).
+     *
+     * @param nombre specialty name
+     * @return the specialty, or empty
+     */
     public Optional<Especialidad> buscarPorNombre(final String nombre) {
         return jdbc.queryOne(SELECT + " WHERE nombre = ?", ps -> ps.setString(1, nombre.trim()), MAPPER);
     }
 
-    /** @throws com.saludxpert.db.ClaveDuplicadaException si ya existe una con ese nombre */
+    /**
+     * Creates a specialty.
+     *
+     * @param nombre      name (trimmed)
+     * @param descripcion description, or null/blank for none
+     * @return the stored specialty with its generated id
+     * @throws com.saludxpert.db.ClaveDuplicadaException if the name already exists
+     */
     public Especialidad insertar(final String nombre, final String descripcion) {
         final long id = jdbc.insert("INSERT INTO especialidades (nombre, descripcion) VALUES (?, ?)", ps -> {
             ps.setString(1, nombre.trim());
@@ -44,8 +65,13 @@ public final class EspecialidadRepositorio {
     }
 
     /**
-     * @return true si la especialidad existe
-     * @throws com.saludxpert.db.ClaveDuplicadaException si otra especialidad ya tiene ese nombre
+     * Updates name and description.
+     *
+     * @param id          specialty id
+     * @param nombre      new name (trimmed)
+     * @param descripcion new description, or null/blank for none
+     * @return true if the specialty exists
+     * @throws com.saludxpert.db.ClaveDuplicadaException if another specialty already has that name
      */
     public boolean actualizar(final long id, final String nombre, final String descripcion) {
         return jdbc.update("UPDATE especialidades SET nombre = ?, descripcion = ? WHERE id = ?", ps -> {
@@ -56,8 +82,12 @@ public final class EspecialidadRepositorio {
     }
 
     /**
-     * @return true si existía
-     * @throws com.saludxpert.db.DbException si algún doctor todavía usa la especialidad
+     * Deletes a specialty.
+     *
+     * @param id specialty id
+     * @return true if it existed
+     * @throws com.saludxpert.db.DbException if some doctor still uses the specialty
+     *         (foreign key)
      */
     public boolean eliminar(final long id) {
         return jdbc.update("DELETE FROM especialidades WHERE id = ?", ps -> ps.setLong(1, id)) > 0;

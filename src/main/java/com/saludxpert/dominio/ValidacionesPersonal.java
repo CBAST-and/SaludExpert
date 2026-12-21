@@ -3,7 +3,7 @@ package com.saludxpert.dominio;
 import java.time.LocalDate;
 import java.time.Period;
 
-/** Reglas compartidas de los datos del personal (doctores y recepcionistas). */
+/** Rules shared by staff data (doctors and receptionists). */
 final class ValidacionesPersonal {
 
     private static final LocalDate FECHA_MINIMA = LocalDate.of(1900, 1, 1);
@@ -14,8 +14,13 @@ final class ValidacionesPersonal {
     }
 
     /**
-     * Valida la fecha de nacimiento (opcional). Se guarda la fecha, no la edad, para que el dato
-     * no envejezca; la edad se calcula cuando se necesita.
+     * Validates an optional birth date. The date is stored, not the age, so the
+     * data never becomes stale; the age is derived when needed.
+     *
+     * @param fecha birth date, or null
+     * @return the same date
+     * @throws ValidacionException if it is in the future, before 1900, or does not
+     *                             correspond to 18-120 years
      */
     static LocalDate fechaNacimiento(final LocalDate fecha) {
         if (fecha == null) {

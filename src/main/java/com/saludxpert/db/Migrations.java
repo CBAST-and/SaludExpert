@@ -4,8 +4,9 @@ import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 
 /**
- * Aplica las migraciones de src/main/resources/db/migration.
- * Es la única clase que conoce Flyway; el resto de la aplicación no depende de él.
+ * Applies the migrations from src/main/resources/db/migration.
+ * It is the only class that knows Flyway; the rest of the application does not
+ * depend on it.
  */
 final class Migrations {
 
@@ -14,6 +15,11 @@ final class Migrations {
     private Migrations() {
     }
 
+    /**
+     * Runs all pending migrations against the data source.
+     *
+     * @param dataSource connection source
+     */
     static void run(final DataSource dataSource) {
         Flyway.configure()
                 .dataSource(dataSource)

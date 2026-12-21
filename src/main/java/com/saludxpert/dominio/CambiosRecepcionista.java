@@ -3,7 +3,16 @@ package com.saludxpert.dominio;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/** Lo que el administrador puede cambiar de una recepcionista. La cédula y el correo no se cambian. */
+/**
+ * Fields an administrator can change in a receptionist profile. Cedula and email
+ * are immutable.
+ *
+ * @param nombre          new first name (required, trimmed)
+ * @param apellidos       new last names (required, trimmed)
+ * @param telefono        new contact phone (required)
+ * @param genero          new gender (required)
+ * @param fechaNacimiento new birth date, or null to clear it
+ */
 public record CambiosRecepcionista(
         String nombre,
         String apellidos,

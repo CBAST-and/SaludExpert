@@ -1,6 +1,10 @@
 package com.saludxpert.dominio;
 
-/** Acciones que quedan registradas en la auditoría. Se guardan por nombre. */
+/**
+ * Actions recorded in the audit trail. They are persisted by {@link #name()} in
+ * {@code auditoria.accion}, so constant names must stay stable once written to a
+ * real database.
+ */
 public enum AccionAuditoria {
     INICIO_SESION,
     INICIO_SESION_FALLIDO,

@@ -5,9 +5,15 @@ import java.time.LocalTime;
 import java.util.Objects;
 
 /**
- * Datos para reservar una cita. Aquí solo se validan los datos en sí; las reglas
- * de horario (franjas de 30 minutos, no reservar en el pasado) las aplica el
- * servicio de citas en la Etapa 5.
+ * Data to book an appointment. Only the data itself is validated here; the
+ * schedule rules (slot grid, no booking in the past) are applied by the
+ * appointment service.
+ *
+ * @param pacienteId id of the patient
+ * @param doctorId   id of the doctor
+ * @param fecha      appointment date (required)
+ * @param hora       slot start time (required)
+ * @param motivo     reason for the visit (required, at most 500 characters)
  */
 public record NuevaCita(long pacienteId, long doctorId, LocalDate fecha, LocalTime hora, String motivo) {
 

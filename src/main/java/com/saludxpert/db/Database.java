@@ -6,9 +6,8 @@ import com.zaxxer.hikari.HikariDataSource;
 import javax.sql.DataSource;
 
 /**
- * Pool de conexiones de la aplicación. Reemplaza a la clase original
- * DatabaseConnection, que abría una conexión nueva por consulta y con
- * credenciales escritas en el código.
+ * Application connection pool. Replaces v1's DatabaseConnection, which opened a
+ * new connection per query and had credentials written in code.
  */
 public final class Database implements AutoCloseable {
 
@@ -22,9 +21,11 @@ public final class Database implements AutoCloseable {
     }
 
     /**
-     * Abre el pool y falla de inmediato si la base no responde.
+     * Opens the pool and fails immediately if the database does not answer.
      *
-     * @throws DbException si no se puede conectar
+     * @param config connection settings
+     * @return the open pool
+     * @throws DbException if it cannot connect
      */
     public static Database open(final DatabaseConfig config) {
         final HikariConfig hikari = new HikariConfig();
@@ -42,7 +43,11 @@ public final class Database implements AutoCloseable {
         }
     }
 
-    /** Aplica las migraciones pendientes. Es seguro llamarlo en cada arranque. */
+    /**
+     * Applies pending migrations. Safe to call on every startup.
+     *
+     * @throws DbException if the migration fails
+     */
     public void migrate() {
         try {
             Migrations.run(dataSource);
@@ -51,6 +56,7 @@ public final class Database implements AutoCloseable {
         }
     }
 
+    /** @return the pool as a {@link DataSource} */
     public DataSource dataSource() {
         return dataSource;
     }

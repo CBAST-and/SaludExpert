@@ -5,8 +5,22 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 /**
- * Datos para registrar un paciente. Toda la validación vive en el dominio, una sola vez
- * (la v1 la tenía copiada en dos controladores). Los campos opcionales pueden ser null.
+ * Data to register a patient. All validation lives in the domain, once (v1 had
+ * it copied in two controllers). Optional fields may be null.
+ *
+ * @param nombre          first name (required, trimmed)
+ * @param apellido        last name (required, trimmed)
+ * @param cedula          unique cedula (required)
+ * @param telefono        contact phone (required)
+ * @param genero          gender (required)
+ * @param fechaNacimiento birth date (required, between 1900-01-01 and today)
+ * @param estaturaCm      height in centimeters, or null (30-260)
+ * @param pesoLb          weight in pounds, or null (1-700, two decimals)
+ * @param tipoSangre      blood type, or null
+ * @param nombreSeguro    insurance name, or null
+ * @param direccion       address, or null
+ * @param enfermedades    declared diseases, or null
+ * @param antecedentes    medical background, or null
  */
 public record NuevoPaciente(
         String nombre,

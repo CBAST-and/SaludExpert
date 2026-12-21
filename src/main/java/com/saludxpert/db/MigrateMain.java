@@ -3,14 +3,17 @@ package com.saludxpert.db;
 import com.saludxpert.config.AppConfig;
 
 /**
- * Aplica las migraciones sin abrir la interfaz.
- * Uso: mvn compile exec:java@migrate
+ * Applies the migrations without opening the interface.
+ * Usage: {@code mvn compile exec:java@migrate} (requires a reachable database).
  */
 public final class MigrateMain {
 
     private MigrateMain() {
     }
 
+    /**
+     * @param args ignored
+     */
     public static void main(final String[] args) {
         final AppConfig config = AppConfig.load();
         System.out.println("Conectando con " + config.database());

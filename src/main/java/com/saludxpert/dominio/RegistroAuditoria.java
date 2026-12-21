@@ -3,9 +3,17 @@ package com.saludxpert.dominio;
 import java.time.LocalDateTime;
 
 /**
- * Una línea de la auditoría. usuarioId y entidadId pueden ser null (por ejemplo, un
- * intento de acceso con un correo que no existe). El detalle nunca contiene
- * contraseñas ni datos de salud.
+ * One audit-trail line. {@code usuarioId} and {@code entidadId} may be null (for
+ * example, a login attempt with an email that does not exist). The detail never
+ * contains passwords or health data.
+ *
+ * @param id        database id (the trail is append-only)
+ * @param usuarioId account that performed the action, or null
+ * @param accion    what was done
+ * @param entidad   affected table or concept
+ * @param entidadId id of the affected row, or null
+ * @param detalle   free-text detail without sensitive data, or null
+ * @param creadoEn  when it happened
  */
 public record RegistroAuditoria(
         long id,

@@ -9,7 +9,10 @@ import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Registro de quién hizo qué. Solo se agregan líneas: nunca se editan ni se borran. */
+/**
+ * Audit trail ({@code auditoria}). Append-only: lines are inserted and read,
+ * never edited or deleted.
+ */
 public final class AuditoriaRepositorio {
 
     private static final String SELECT = "SELECT id, usuario_id, accion, entidad, entidad_id, detalle, creado_en "
@@ -32,10 +35,24 @@ public final class AuditoriaRepositorio {
 
     private final Jdbc jdbc;
 
+    /**
+     * @param jdbc connection access
+     */
     public AuditoriaRepositorio(final Jdbc jdbc) {
         this.jdbc = jdbc;
     }
 
+    /**
+     * Appends one line. The caller supplies the timestamp so a single clock is
+     * used across the operation.
+     *
+     * @param usuarioId account that performed the action, or null
+     * @param accion    what was done
+     * @param entidad   affected table or concept
+     * @param entidadId id of the affected row, or null
+     * @param detalle   detail without passwords or health data, or null
+     * @param cuando    when it happened
+     */
     public void insertar(final Long usuarioId, final AccionAuditoria accion, final String entidad,
             final Long entidadId, final String detalle, final LocalDateTime cuando) {
         jdbc.update("INSERT INTO auditoria (usuario_id, accion, entidad, entidad_id, detalle, creado_en) "
@@ -57,11 +74,19 @@ public final class AuditoriaRepositorio {
                 });
     }
 
-    /** Las líneas más recientes primero. */
+    /**
+     * @param limite maximum number of lines
+     * @return the most recent lines, newest first
+     */
     public List<RegistroAuditoria> listarRecientes(final int limite) {
         return jdbc.query(SELECT + " ORDER BY id DESC LIMIT ?", ps -> ps.setInt(1, limite), MAPPER);
     }
 
+    /**
+     * @param entidad   affected table or concept
+     * @param entidadId id of the affected row
+     * @return lines about that entity, newest first
+     */
     public List<RegistroAuditoria> listarPorEntidad(final String entidad, final long entidadId) {
         return jdbc.query(SELECT + " WHERE entidad = ? AND entidad_id = ? ORDER BY id DESC", ps -> {
             ps.setString(1, entidad);

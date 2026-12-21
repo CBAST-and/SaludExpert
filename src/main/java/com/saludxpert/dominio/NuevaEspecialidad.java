@@ -1,6 +1,11 @@
 package com.saludxpert.dominio;
 
-/** Datos de una especialidad. La descripción es opcional. */
+/**
+ * Data of a specialty. The description is optional.
+ *
+ * @param nombre      display name (required, at most 100 characters)
+ * @param descripcion optional description (at most 500 characters); null if blank
+ */
 public record NuevaEspecialidad(String nombre, String descripcion) {
 
     public NuevaEspecialidad {

@@ -17,7 +17,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Perfiles de doctor. "Activo" significa que la cuenta del doctor está activa. */
+/**
+ * Doctor profiles ({@code doctores}). "Active" means the doctor's account is
+ * active, which is read by joining {@code usuarios}.
+ */
 public final class DoctorRepositorio {
 
     private static final String SELECT = "SELECT d.id, d.usuario_id, d.nombre, d.apellidos, d.cedula, d.telefono, "
@@ -43,49 +46,93 @@ public final class DoctorRepositorio {
 
     private final Jdbc jdbc;
 
+    /**
+     * @param jdbc connection access
+     */
     public DoctorRepositorio(final Jdbc jdbc) {
         this.jdbc = jdbc;
     }
 
+    /**
+     * @param id profile id
+     * @return the doctor (with account email and active flag), or empty
+     */
     public Optional<Doctor> buscarPorId(final long id) {
         return jdbc.queryOne(SELECT + " WHERE d.id = ?", ps -> ps.setLong(1, id), MAPPER);
     }
 
+    /**
+     * @param usuarioId id of the owning account
+     * @return the doctor profile of that account, or empty
+     */
     public Optional<Doctor> buscarPorUsuarioId(final long usuarioId) {
         return jdbc.queryOne(SELECT + " WHERE d.usuario_id = ?", ps -> ps.setLong(1, usuarioId), MAPPER);
     }
 
-    /** Todos los doctores, activos o no (para el administrador). */
+    /**
+     * All doctors, active or not (administrator listing).
+     *
+     * @return every doctor, ordered by last names and first name
+     */
     public List<Doctor> listar() {
         return jdbc.query(SELECT + ORDEN, StatementBinder.NONE, MAPPER);
     }
 
-    /** Solo los doctores con la cuenta activa (los que se pueden elegir para una cita). */
+    /**
+     * Only doctors whose account is active (those selectable for an appointment).
+     *
+     * @return active doctors, ordered by last names and first name
+     */
     public List<Doctor> listarActivos() {
         return jdbc.query(SELECT + " WHERE u.activo = 1" + ORDEN, StatementBinder.NONE, MAPPER);
     }
 
+    /**
+     * @param especialidadId specialty id
+     * @return every doctor of that specialty, active or not
+     */
     public List<Doctor> listarPorEspecialidad(final long especialidadId) {
         return jdbc.query(SELECT + " WHERE d.especialidad_id = ?" + ORDEN, ps -> ps.setLong(1, especialidadId), MAPPER);
     }
 
+    /**
+     * @param especialidadId specialty id
+     * @return active doctors of that specialty
+     */
     public List<Doctor> listarActivosPorEspecialidad(final long especialidadId) {
         return jdbc.query(SELECT + " WHERE u.activo = 1 AND d.especialidad_id = ?" + ORDEN,
                 ps -> ps.setLong(1, especialidadId), MAPPER);
     }
 
-    /** Busca por nombre completo. No distingue mayúsculas ni acentos, y % o _ no son comodines. */
+    /**
+     * Searches by full name. Case- and accent-insensitive, and % or _ are not
+     * treated as wildcards.
+     *
+     * @param texto name fragment
+     * @return matching doctors, ordered by last names and first name
+     */
     public List<Doctor> buscar(final String texto) {
         return jdbc.query(SELECT + " WHERE CONCAT(d.nombre, ' ', d.apellidos) LIKE ? ESCAPE '" + Busqueda.ESCAPE
                 + "'" + ORDEN, ps -> ps.setString(1, Busqueda.contiene(texto)), MAPPER);
     }
 
+    /**
+     * @param especialidadId specialty id
+     * @return how many doctors use that specialty (blocks deleting it)
+     */
     public long contarPorEspecialidad(final long especialidadId) {
         return jdbc.queryOne("SELECT COUNT(*) AS n FROM doctores WHERE especialidad_id = ?",
                 ps -> ps.setLong(1, especialidadId), rs -> rs.getLong("n")).orElse(0L);
     }
 
-    /** @throws com.saludxpert.db.ClaveDuplicadaException si la cédula o la cuenta ya tienen perfil */
+    /**
+     * Creates a doctor profile for an existing account.
+     *
+     * @param usuarioId id of the owning account
+     * @param nuevo     validated profile data
+     * @return the stored doctor with its generated id
+     * @throws com.saludxpert.db.ClaveDuplicadaException if the cedula or the account already has a profile
+     */
     public Doctor insertar(final long usuarioId, final NuevoDoctor nuevo) {
         final long id = jdbc.insert("INSERT INTO doctores (usuario_id, nombre, apellidos, cedula, telefono, genero, "
                 + "fecha_nacimiento, especialidad_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", ps -> {
@@ -101,7 +148,13 @@ public final class DoctorRepositorio {
         return buscarPorId(id).orElseThrow(() -> new IllegalStateException("El doctor recién creado no se encuentra."));
     }
 
-    /** @return true si el doctor existe */
+    /**
+     * Updates the editable fields; cedula and email are immutable.
+     *
+     * @param id profile id
+     * @param c  new values (a null birth date clears it)
+     * @return true if the doctor exists
+     */
     public boolean actualizar(final long id, final CambiosDoctor c) {
         return jdbc.update("UPDATE doctores SET nombre = ?, apellidos = ?, telefono = ?, genero = ?, fecha_nacimiento = ?, "
                 + "especialidad_id = ? WHERE id = ?", ps -> {
@@ -115,6 +168,11 @@ public final class DoctorRepositorio {
                 }) > 0;
     }
 
+    /**
+     * @param id       profile id
+     * @param telefono new phone
+     * @return true if the doctor exists
+     */
     public boolean actualizarTelefono(final long id, final Telefono telefono) {
         return jdbc.update("UPDATE doctores SET telefono = ? WHERE id = ?", ps -> {
             ps.setString(1, telefono.valor());

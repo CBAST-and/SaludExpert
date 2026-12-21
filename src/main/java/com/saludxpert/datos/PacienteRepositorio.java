@@ -3,6 +3,7 @@ package com.saludxpert.datos;
 import com.saludxpert.db.Jdbc;
 import com.saludxpert.db.Params;
 import com.saludxpert.db.RowMapper;
+import com.saludxpert.db.StatementBinder;
 import com.saludxpert.dominio.CambiosPerfilPaciente;
 import com.saludxpert.dominio.Cedula;
 import com.saludxpert.dominio.Genero;
@@ -15,7 +16,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Perfiles de paciente. Reemplaza a PacienteDAO y RegistrarseDB. */
+/** Patient profiles ({@code pacientes}). Replaces v1's PacienteDAO and RegistrarseDB. */
 public final class PacienteRepositorio {
 
     private static final String SELECT = "SELECT id, usuario_id, nombre, apellido, cedula, telefono, genero, "
@@ -45,30 +46,51 @@ public final class PacienteRepositorio {
 
     private final Jdbc jdbc;
 
+    /**
+     * @param jdbc connection access
+     */
     public PacienteRepositorio(final Jdbc jdbc) {
         this.jdbc = jdbc;
     }
 
+    /**
+     * @param id profile id
+     * @return the patient, or empty if it does not exist
+     */
     public Optional<Paciente> buscarPorId(final long id) {
         return jdbc.queryOne(SELECT + " WHERE id = ?", ps -> ps.setLong(1, id), MAPPER);
     }
 
+    /**
+     * @param usuarioId id of the owning account
+     * @return the patient profile of that account, or empty
+     */
     public Optional<Paciente> buscarPorUsuarioId(final long usuarioId) {
         return jdbc.queryOne(SELECT + " WHERE usuario_id = ?", ps -> ps.setLong(1, usuarioId), MAPPER);
     }
 
+    /**
+     * @param cedula normalized cedula
+     * @return the patient with that cedula, or empty
+     */
     public Optional<Paciente> buscarPorCedula(final Cedula cedula) {
         return jdbc.queryOne(SELECT + " WHERE cedula = ?", ps -> ps.setString(1, cedula.valor()), MAPPER);
     }
 
+    /** @return every patient, ordered by last name and first name */
     public List<Paciente> listar() {
-        return jdbc.query(SELECT + " ORDER BY apellido, nombre", com.saludxpert.db.StatementBinder.NONE, MAPPER);
+        return jdbc.query(SELECT + " ORDER BY apellido, nombre", StatementBinder.NONE, MAPPER);
     }
 
     /**
-     * Busca pacientes para recepción. Si el texto parece una cédula (solo dígitos, espacios y guiones, con al menos
-     * 3 dígitos) busca por cédula parcial; si no, por nombre completo. No distingue mayúsculas ni acentos y % o _
-     * no funcionan como comodines.
+     * Searches patients for reception. If the text looks like a cedula (digits,
+     * spaces and dashes only, at least 3 digits) it searches by partial cedula;
+     * otherwise by full name. Case- and accent-insensitive, and % or _ are not
+     * treated as wildcards.
+     *
+     * @param texto search text
+     * @param limite maximum number of results
+     * @return matching patients, ordered by last name and first name
      */
     public List<Paciente> buscar(final String texto, final int limite) {
         final String limpio = texto == null ? "" : texto.trim();
@@ -83,7 +105,13 @@ public final class PacienteRepositorio {
                 }, MAPPER);
     }
 
-    /** @return true si el paciente existe */
+    /**
+     * Updates the fields a patient may edit. Null optional values clear the column.
+     *
+     * @param id profile id
+     * @param c  new contact and health data
+     * @return true if the patient exists
+     */
     public boolean actualizarPerfil(final long id, final CambiosPerfilPaciente c) {
         return jdbc.update("UPDATE pacientes SET telefono = ?, estatura_cm = ?, peso_lb = ?, tipo_sangre = ?, "
                 + "nombre_seguro = ?, direccion = ?, enfermedades = ?, antecedentes = ? WHERE id = ?", ps -> {
@@ -99,6 +127,11 @@ public final class PacienteRepositorio {
                 }) > 0;
     }
 
+    /**
+     * @param id       profile id
+     * @param telefono new phone
+     * @return true if the patient exists
+     */
     public boolean actualizarTelefono(final long id, final Telefono telefono) {
         return jdbc.update("UPDATE pacientes SET telefono = ? WHERE id = ?", ps -> {
             ps.setString(1, telefono.valor());
@@ -107,10 +140,13 @@ public final class PacienteRepositorio {
     }
 
     /**
-     * Crea el perfil de un paciente para una cuenta ya existente. Para crear cuenta y perfil
-     * a la vez, llamar a ambos repositorios dentro de {@link Jdbc#inTransaction}.
+     * Creates a patient profile for an existing account. To create account and
+     * profile together, call both repositories inside {@link Jdbc#inTransaction}.
      *
-     * @throws com.saludxpert.db.ClaveDuplicadaException si la cédula o la cuenta ya tienen perfil
+     * @param usuarioId id of the owning account
+     * @param nuevo     validated profile data
+     * @return the stored patient with its generated id
+     * @throws com.saludxpert.db.ClaveDuplicadaException if the cedula or the account already has a profile
      */
     public Paciente insertar(final long usuarioId, final NuevoPaciente nuevo) {
         final long id = jdbc.insert("INSERT INTO pacientes (usuario_id, nombre, apellido, cedula, telefono, genero, "

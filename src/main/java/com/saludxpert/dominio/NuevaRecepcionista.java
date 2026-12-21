@@ -3,7 +3,16 @@ package com.saludxpert.dominio;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/** Datos para registrar una recepcionista. fechaNacimiento puede ser null. */
+/**
+ * Data to register a receptionist. {@code fechaNacimiento} may be null.
+ *
+ * @param nombre          first name (required, trimmed)
+ * @param apellidos       last names (required, trimmed)
+ * @param cedula          unique cedula (required)
+ * @param telefono        contact phone (required)
+ * @param genero          gender (required)
+ * @param fechaNacimiento birth date, or null; must correspond to 18-120 years
+ */
 public record NuevaRecepcionista(
         String nombre,
         String apellidos,

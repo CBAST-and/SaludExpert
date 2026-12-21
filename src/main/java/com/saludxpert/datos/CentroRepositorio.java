@@ -12,7 +12,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Configuración del centro, su horario semanal y sus días cerrados. */
+/** Center configuration, its weekly schedule and its closed days. */
 public final class CentroRepositorio {
 
     private static final RowMapper<ConfiguracionCentro> CONFIGURACION = rs -> new ConfiguracionCentro(
@@ -34,11 +34,19 @@ public final class CentroRepositorio {
 
     private final Jdbc jdbc;
 
+    /**
+     * @param jdbc connection access
+     */
     public CentroRepositorio(final Jdbc jdbc) {
         this.jdbc = jdbc;
     }
 
-    /** @throws IllegalStateException si la fila de configuración no existe (las migraciones no se aplicaron) */
+    /**
+     * Reads the single configuration row.
+     *
+     * @return the center configuration
+     * @throws IllegalStateException if the row does not exist (migrations not applied)
+     */
     public ConfiguracionCentro obtenerConfiguracion() {
         return jdbc.queryOne("SELECT nombre, duracion_franja_min, antelacion_minima_min, dias_max_anticipacion, "
                 + "horas_limite_cancelacion, max_citas_pendientes, zona_horaria FROM centro WHERE id = 1",
@@ -47,6 +55,11 @@ public final class CentroRepositorio {
                         "Falta la configuración del centro: ¿se aplicaron las migraciones de la base de datos?"));
     }
 
+    /**
+     * Overwrites the single configuration row.
+     *
+     * @param c validated configuration
+     */
     public void guardarConfiguracion(final ConfiguracionCentro c) {
         jdbc.update("UPDATE centro SET nombre = ?, duracion_franja_min = ?, antelacion_minima_min = ?, "
                 + "dias_max_anticipacion = ?, horas_limite_cancelacion = ?, max_citas_pendientes = ?, "
@@ -61,13 +74,21 @@ public final class CentroRepositorio {
                 });
     }
 
-    /** Horario semanal del centro, ordenado por día y hora. */
+    /**
+     * Weekly schedule of the center.
+     *
+     * @return the shifts, ordered by weekday and start time
+     */
     public List<TramoHorario> listarHorario() {
         return jdbc.query("SELECT dia_semana, desde, hasta FROM horario_centro ORDER BY dia_semana, desde",
                 StatementBinder.NONE, TRAMO);
     }
 
-    /** Reemplaza todo el horario semanal de golpe (todo o nada). */
+    /**
+     * Replaces the whole weekly schedule at once (all or nothing).
+     *
+     * @param tramos new shifts; an empty list means the center never opens
+     */
     public void reemplazarHorario(final List<TramoHorario> tramos) {
         jdbc.runInTransaction(() -> {
             jdbc.update("DELETE FROM horario_centro", StatementBinder.NONE);
@@ -81,6 +102,11 @@ public final class CentroRepositorio {
         });
     }
 
+    /**
+     * @param desde first day (inclusive)
+     * @param hasta last day (inclusive)
+     * @return closed days in that range, ordered by date
+     */
     public List<DiaCerrado> listarDiasCerrados(final LocalDate desde, final LocalDate hasta) {
         return jdbc.query("SELECT fecha, motivo FROM dias_cerrados WHERE fecha BETWEEN ? AND ? ORDER BY fecha",
                 ps -> {
@@ -89,12 +115,21 @@ public final class CentroRepositorio {
                 }, DIA_CERRADO);
     }
 
+    /**
+     * @param fecha day
+     * @return the closure of that day, or empty if the center is open
+     */
     public Optional<DiaCerrado> buscarDiaCerrado(final LocalDate fecha) {
         return jdbc.queryOne("SELECT fecha, motivo FROM dias_cerrados WHERE fecha = ?",
                 ps -> ps.setObject(1, fecha), DIA_CERRADO);
     }
 
-    /** @throws com.saludxpert.db.ClaveDuplicadaException si ese día ya está cerrado */
+    /**
+     * Marks a day as closed.
+     *
+     * @param dia the closure
+     * @throws com.saludxpert.db.ClaveDuplicadaException if that day is already closed
+     */
     public void agregarDiaCerrado(final DiaCerrado dia) {
         jdbc.update("INSERT INTO dias_cerrados (fecha, motivo) VALUES (?, ?)", ps -> {
             ps.setObject(1, dia.fecha());
@@ -102,7 +137,10 @@ public final class CentroRepositorio {
         });
     }
 
-    /** @return true si ese día estaba cerrado */
+    /**
+     * @param fecha day
+     * @return true if that day was closed
+     */
     public boolean quitarDiaCerrado(final LocalDate fecha) {
         return jdbc.update("DELETE FROM dias_cerrados WHERE fecha = ?", ps -> ps.setObject(1, fecha)) > 0;
     }

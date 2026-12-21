@@ -8,14 +8,14 @@ import com.saludxpert.dominio.CitaDetalle;
 import com.saludxpert.dominio.EstadoCita;
 import com.saludxpert.dominio.NuevaCita;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Citas. Reemplaza a CitasDAO: pacientes y doctores se identifican por id (no por
- * nombre) y la base de datos impide reservar dos veces una franja activa.
+ * Appointments ({@code citas}). Replaces v1's CitasDAO: patients and doctors are
+ * referenced by id (not name) and the database itself prevents booking an active
+ * slot twice (generated column {@code slot_ocupado}).
  */
 public final class CitaRepositorio {
 
@@ -39,7 +39,7 @@ public final class CitaRepositorio {
                 rs.getString("motivo"),
                 EstadoCita.valueOf(rs.getString("estado")),
                 rs.getString("motivo_cancelacion"),
-                rs.getObject("creada_en", LocalDateTime.class));
+                rs.getObject("creada_en", java.time.LocalDateTime.class));
     }
 
     private static final RowMapper<Cita> MAPPER = CitaRepositorio::leerCita;
@@ -49,19 +49,28 @@ public final class CitaRepositorio {
 
     private final Jdbc jdbc;
 
+    /**
+     * @param jdbc connection access
+     */
     public CitaRepositorio(final Jdbc jdbc) {
         this.jdbc = jdbc;
     }
 
+    /**
+     * @param id appointment id
+     * @return the appointment, or empty if it does not exist
+     */
     public Optional<Cita> buscarPorId(final long id) {
         return jdbc.queryOne(SELECT + " WHERE id = ?", ps -> ps.setLong(1, id), MAPPER);
     }
 
     /**
-     * Reserva la cita. El estado inicial es PENDIENTE.
+     * Books the appointment. The initial state is PENDIENTE.
      *
-     * @throws com.saludxpert.db.ClaveDuplicadaException si el doctor o el paciente ya tienen una cita
-     *         activa en esa fecha y hora
+     * @param nueva validated booking data
+     * @return the stored appointment with its generated id
+     * @throws com.saludxpert.db.ClaveDuplicadaException if the doctor or the patient
+     *         already has an active appointment at that date and time
      */
     public Cita insertar(final NuevaCita nueva) {
         final long id = jdbc.insert("INSERT INTO citas (paciente_id, doctor_id, fecha, hora, motivo) "
@@ -75,13 +84,20 @@ public final class CitaRepositorio {
         return buscarPorId(id).orElseThrow(() -> new IllegalStateException("La cita recién creada no se encuentra."));
     }
 
-    /** Citas de un paciente, de la más reciente a la más antigua. */
+    /**
+     * @param pacienteId patient id
+     * @return that patient's appointments, newest first
+     */
     public List<CitaDetalle> listarPorPaciente(final long pacienteId) {
         return jdbc.query(SELECT_DETALLE + " WHERE c.paciente_id = ? ORDER BY c.fecha DESC, c.hora DESC",
                 ps -> ps.setLong(1, pacienteId), DETALLE_MAPPER);
     }
 
-    /** Agenda de un doctor un día concreto. */
+    /**
+     * @param doctorId doctor id
+     * @param fecha    day
+     * @return that doctor's appointments that day, by hour
+     */
     public List<CitaDetalle> listarPorDoctorYFecha(final long doctorId, final LocalDate fecha) {
         return jdbc.query(SELECT_DETALLE + " WHERE c.doctor_id = ? AND c.fecha = ? ORDER BY c.hora",
                 ps -> {
@@ -90,13 +106,24 @@ public final class CitaRepositorio {
                 }, DETALLE_MAPPER);
     }
 
-    /** Todas las citas de un día (vista de recepción). */
+    /**
+     * @param fecha day
+     * @return all appointments of that day (reception view), by hour and doctor
+     */
     public List<CitaDetalle> listarPorFecha(final LocalDate fecha) {
         return jdbc.query(SELECT_DETALLE + " WHERE c.fecha = ? ORDER BY c.hora, doctor_nombre",
                 ps -> ps.setObject(1, fecha), DETALLE_MAPPER);
     }
 
-    /** ¿El doctor ya tiene una cita activa (no cancelada) en esa franja? */
+    /**
+     * Whether the doctor already has an active (non-cancelled) appointment in
+     * that slot.
+     *
+     * @param doctorId doctor id
+     * @param fecha    day
+     * @param hora     slot start
+     * @return true if taken
+     */
     public boolean franjaOcupada(final long doctorId, final LocalDate fecha, final LocalTime hora) {
         return !jdbc.query("SELECT 1 FROM citas WHERE doctor_id = ? AND fecha = ? AND hora = ? "
                 + "AND estado <> 'CANCELADA'", ps -> {
@@ -106,7 +133,15 @@ public final class CitaRepositorio {
                 }, rs -> 1).isEmpty();
     }
 
-    /** ¿El paciente ya tiene otra cita activa a esa hora? {@code excluirCitaId} permite ignorar la cita que se está moviendo (0 si no hay). */
+    /**
+     * Whether the patient already has another active appointment at that time.
+     *
+     * @param pacienteId    patient id
+     * @param fecha         day
+     * @param hora          slot start
+     * @param excluirCitaId appointment to ignore (the one being moved), or 0
+     * @return true if taken
+     */
     public boolean franjaOcupadaPorPaciente(final long pacienteId, final LocalDate fecha, final LocalTime hora,
             final long excluirCitaId) {
         return !jdbc.query("SELECT 1 FROM citas WHERE paciente_id = ? AND fecha = ? AND hora = ? "
@@ -118,7 +153,11 @@ public final class CitaRepositorio {
                 }, rs -> 1).isEmpty();
     }
 
-    /** Citas pendientes de un paciente desde una fecha (inclusive). */
+    /**
+     * @param pacienteId patient id
+     * @param desde      first day (inclusive)
+     * @return pending appointments of that patient from that day on
+     */
     public long contarPendientesDePaciente(final long pacienteId, final LocalDate desde) {
         return jdbc.queryOne("SELECT COUNT(*) AS n FROM citas WHERE paciente_id = ? AND estado = 'PENDIENTE' "
                 + "AND fecha >= ?", ps -> {
@@ -127,7 +166,11 @@ public final class CitaRepositorio {
                 }, rs -> rs.getLong("n")).orElse(0L);
     }
 
-    /** Citas pendientes o en curso de un doctor desde una fecha (inclusive). */
+    /**
+     * @param doctorId doctor id
+     * @param desde    first day (inclusive)
+     * @return pending or in-progress appointments of that doctor from that day on
+     */
     public long contarActivasDeDoctorDesde(final long doctorId, final LocalDate desde) {
         return jdbc.queryOne("SELECT COUNT(*) AS n FROM citas WHERE doctor_id = ? AND estado IN ('PENDIENTE', 'EN_CURSO') "
                 + "AND fecha >= ?", ps -> {
@@ -136,17 +179,25 @@ public final class CitaRepositorio {
                 }, rs -> rs.getLong("n")).orElse(0L);
     }
 
-    /** Citas pendientes o en curso desde una fecha (inclusive), de todo el centro. */
+    /**
+     * @param desde first day (inclusive)
+     * @return pending or in-progress appointments of the whole center from that day on
+     */
     public long contarActivasDesde(final LocalDate desde) {
         return jdbc.queryOne("SELECT COUNT(*) AS n FROM citas WHERE estado IN ('PENDIENTE', 'EN_CURSO') AND fecha >= ?",
                 ps -> ps.setObject(1, desde), rs -> rs.getLong("n")).orElse(0L);
     }
 
     /**
-     * Cambia el estado solo si la cita sigue en el estado esperado. Así, si otra persona la cambió
-     * mientras tanto (por ejemplo, el doctor la inició mientras el paciente la cancelaba), no se pisa.
+     * Changes the state only if the appointment is still in the expected state.
+     * This way, if someone else changed it meanwhile (for example the doctor
+     * started it while the patient cancelled), the change is not overwritten.
      *
-     * @return true si se cambió
+     * @param id                 appointment id
+     * @param desde              expected current state
+     * @param hasta              new state
+     * @param motivoCancelacion  cancellation reason; stored only when cancelling
+     * @return true if the change was applied
      */
     public boolean cambiarEstado(final long id, final EstadoCita desde, final EstadoCita hasta,
             final String motivoCancelacion) {
@@ -161,8 +212,12 @@ public final class CitaRepositorio {
     }
 
     /**
-     * ¿El doctor tiene alguna cita no cancelada con ese paciente? Es la condición para
-     * que el doctor pueda ver la ficha clínica del paciente.
+     * Whether the doctor has any non-cancelled appointment with that patient.
+     * It is the condition for the doctor to see the patient's clinical record.
+     *
+     * @param doctorId   doctor id
+     * @param pacienteId patient id
+     * @return true if such an appointment exists
      */
     public boolean existeCitaEntre(final long doctorId, final long pacienteId) {
         return !jdbc.query("SELECT 1 FROM citas WHERE doctor_id = ? AND paciente_id = ? AND estado <> 'CANCELADA' "
@@ -172,7 +227,14 @@ public final class CitaRepositorio {
                 }, rs -> 1).isEmpty();
     }
 
-    /** Horas con cita activa de un doctor ese día; sirve para ocultar franjas no disponibles. */
+    /**
+     * Hours with an active appointment for a doctor on a day; used to hide
+     * unavailable slots.
+     *
+     * @param doctorId doctor id
+     * @param fecha    day
+     * @return the occupied hours, sorted
+     */
     public List<LocalTime> horasOcupadas(final long doctorId, final LocalDate fecha) {
         return jdbc.query("SELECT hora FROM citas WHERE doctor_id = ? AND fecha = ? AND estado <> 'CANCELADA' "
                 + "ORDER BY hora", ps -> {
@@ -182,10 +244,13 @@ public final class CitaRepositorio {
     }
 
     /**
-     * Cambia el estado. El motivo solo se guarda al cancelar. Las reglas de qué cambios
-     * están permitidos las aplica el servicio de citas (Etapa 5).
+     * Changes the state. The reason is only stored when cancelling. Which
+     * changes are allowed is decided by the appointment service.
      *
-     * @return true si la cita existe
+     * @param id                 appointment id
+     * @param nuevoEstado        new state
+     * @param motivoCancelacion  cancellation reason; stored only when cancelling
+     * @return true if the appointment exists
      */
     public boolean actualizarEstado(final long id, final EstadoCita nuevoEstado, final String motivoCancelacion) {
         final String motivo = nuevoEstado == EstadoCita.CANCELADA && motivoCancelacion != null
@@ -198,10 +263,13 @@ public final class CitaRepositorio {
     }
 
     /**
-     * Mueve una cita pendiente a otra fecha y hora.
+     * Moves a pending appointment to another date and time.
      *
-     * @return true si se movió; false si la cita no existe o ya no está pendiente
-     * @throws com.saludxpert.db.ClaveDuplicadaException si la nueva franja está ocupada
+     * @param id    appointment id
+     * @param fecha new date
+     * @param hora  new slot start
+     * @return true if it moved; false if the appointment does not exist or is no longer pending
+     * @throws com.saludxpert.db.ClaveDuplicadaException if the new slot is taken
      */
     public boolean reprogramar(final long id, final LocalDate fecha, final LocalTime hora) {
         return jdbc.update("UPDATE citas SET fecha = ?, hora = ? WHERE id = ? AND estado = 'PENDIENTE'", ps -> {

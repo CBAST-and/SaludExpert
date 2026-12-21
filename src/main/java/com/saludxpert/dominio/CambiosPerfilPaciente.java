@@ -4,9 +4,18 @@ import java.math.BigDecimal;
 import java.util.Objects;
 
 /**
- * Lo que un paciente puede editar de su propio perfil: contacto y datos de salud declarados.
- * Los datos de identidad (nombre, cédula, fecha de nacimiento, género) no se editan desde aquí.
- * Los campos opcionales pueden ser null (borran el dato).
+ * What a patient can edit in their own profile: contact and self-declared health
+ * data. Identity data (name, cedula, birth date, gender) is not editable here.
+ * Optional fields may be null, which clears the stored value.
+ *
+ * @param telefono      new contact phone (required)
+ * @param estaturaCm    height in centimeters, or null
+ * @param pesoLb        weight in pounds, or null
+ * @param tipoSangre    blood type, or null
+ * @param nombreSeguro  insurance name, or null
+ * @param direccion     address, or null
+ * @param enfermedades  declared diseases, or null
+ * @param antecedentes  medical background, or null
  */
 public record CambiosPerfilPaciente(
         Telefono telefono,

@@ -12,12 +12,12 @@ import java.util.function.Supplier;
 import javax.sql.DataSource;
 
 /**
- * Acceso JDBC mínimo y seguro: todas las consultas son parametrizadas, las
- * conexiones siempre se cierran y los errores se traducen a excepciones propias.
- * Reemplaza los campos conn, ps y rs compartidos que tenían los DAO originales.
+ * Minimal, safe JDBC access: every query is parameterized, connections are
+ * always closed, and errors are translated into typed exceptions. Replaces the
+ * shared conn, ps and rs fields the original DAOs had.
  *
- * <p>Dentro de {@link #inTransaction(Supplier)} todas las llamadas del mismo hilo
- * comparten una sola conexión y se confirman o se deshacen juntas.
+ * <p>Inside {@link #inTransaction(Supplier)} all calls from the same thread
+ * share one connection and are committed or rolled back together.
  */
 public final class Jdbc {
 
@@ -26,6 +26,9 @@ public final class Jdbc {
     private final DataSource dataSource;
     private final ThreadLocal<Connection> transactionConnection = new ThreadLocal<>();
 
+    /**
+     * @param dataSource connection source (pool)
+     */
     public Jdbc(final DataSource dataSource) {
         this.dataSource = dataSource;
     }
@@ -35,6 +38,15 @@ public final class Jdbc {
         R run(Connection connection) throws SQLException;
     }
 
+    /**
+     * Runs a SELECT and maps every row.
+     *
+     * @param <T>    mapped row type
+     * @param sql    parameterized query
+     * @param binder assigns the parameters
+     * @param mapper converts each row
+     * @return all mapped rows (possibly empty)
+     */
     public <T> List<T> query(final String sql, final StatementBinder binder, final RowMapper<T> mapper) {
         return withConnection(connection -> {
             try (PreparedStatement ps = connection.prepareStatement(sql)) {
@@ -50,6 +62,16 @@ public final class Jdbc {
         });
     }
 
+    /**
+     * Runs a SELECT expected to return at most one row.
+     *
+     * @param <T>    mapped row type
+     * @param sql    parameterized query
+     * @param binder assigns the parameters
+     * @param mapper converts the row
+     * @return the mapped row, or empty
+     * @throws DbException if the query returns more than one row
+     */
     public <T> Optional<T> queryOne(final String sql, final StatementBinder binder, final RowMapper<T> mapper) {
         final List<T> rows = query(sql, binder, mapper);
         if (rows.size() > 1) {
@@ -58,7 +80,13 @@ public final class Jdbc {
         return rows.isEmpty() ? Optional.empty() : Optional.of(rows.get(0));
     }
 
-    /** Ejecuta INSERT, UPDATE o DELETE y devuelve las filas afectadas. */
+    /**
+     * Runs INSERT, UPDATE or DELETE.
+     *
+     * @param sql    parameterized statement
+     * @param binder assigns the parameters
+     * @return affected rows
+     */
     public int update(final String sql, final StatementBinder binder) {
         return withConnection(connection -> {
             try (PreparedStatement ps = connection.prepareStatement(sql)) {
@@ -68,7 +96,14 @@ public final class Jdbc {
         });
     }
 
-    /** Ejecuta un INSERT y devuelve la clave generada. */
+    /**
+     * Runs an INSERT and returns the generated key.
+     *
+     * @param sql    parameterized statement
+     * @param binder assigns the parameters
+     * @return the generated key
+     * @throws DbException if the statement returns no generated key
+     */
     public long insert(final String sql, final StatementBinder binder) {
         return withConnection(connection -> {
             try (PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -85,8 +120,12 @@ public final class Jdbc {
     }
 
     /**
-     * Ejecuta el trabajo en una transacción. Si lanza una excepción se deshace todo.
-     * Si ya hay una transacción en curso en este hilo, se une a ella.
+     * Runs the work in a transaction. If it throws, everything is rolled back.
+     * If a transaction is already open in this thread, it joins it.
+     *
+     * @param <T>  result type
+     * @param work the unit of work
+     * @return the work's result
      */
     public <T> T inTransaction(final Supplier<T> work) {
         if (transactionConnection.get() != null) {
@@ -111,6 +150,11 @@ public final class Jdbc {
         }
     }
 
+    /**
+     * Transactional variant for work without a result.
+     *
+     * @param work the unit of work
+     */
     public void runInTransaction(final Runnable work) {
         inTransaction(() -> {
             work.run();

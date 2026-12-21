@@ -1,14 +1,20 @@
 package com.saludxpert.datos;
 
-/** Prepara texto de búsqueda para usarlo en un LIKE sin que % o _ funcionen como comodines. */
+/** Prepares search text for a LIKE clause so that % or _ do not act as wildcards. */
 final class Busqueda {
 
-    /** Carácter de escape; en las consultas se usa con ESCAPE '|'. */
+    /** Escape character; queries use it with ESCAPE '|'. */
     static final char ESCAPE = '|';
 
     private Busqueda() {
     }
 
+    /**
+     * Builds a "contains" pattern, escaping the LIKE metacharacters.
+     *
+     * @param texto raw search text (null is treated as empty)
+     * @return the pattern {@code %escaped%}
+     */
     static String contiene(final String texto) {
         final String limpio = texto == null ? "" : texto.trim();
         final String escapado = limpio

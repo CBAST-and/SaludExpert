@@ -3,10 +3,12 @@ package com.saludxpert.dominio;
 import java.util.regex.Pattern;
 
 /**
- * Hash de una contraseña en formato PHC de Argon2id
- * ({@code $argon2id$v=19$m=65536,t=3,p=1$<sal>$<hash>}). El tipo existe para que una contraseña en
- * texto plano nunca pueda llegar a la base de datos por error, y para que el hash no aparezca en
- * logs: {@link #toString()} no lo muestra.
+ * A password hash in Argon2id PHC format
+ * ({@code $argon2id$v=19$m=65536,t=3,p=1$<salt>$<hash>}). The type exists so a
+ * plain-text password can never reach the database by mistake, and so the hash
+ * never appears in logs: {@link #toString()} does not reveal it.
+ *
+ * @param valor the PHC-encoded Argon2id hash
  */
 public record PasswordHash(String valor) {
 
@@ -19,6 +21,7 @@ public record PasswordHash(String valor) {
         }
     }
 
+    /** @return a masked representation; the hash is never printed */
     @Override
     public String toString() {
         return "PasswordHash[****]";

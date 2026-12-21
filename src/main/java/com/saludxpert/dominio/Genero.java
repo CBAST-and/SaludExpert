@@ -1,6 +1,9 @@
 package com.saludxpert.dominio;
 
-/** Género tal como lo ofrecía el formulario original. */
+/**
+ * Gender as offered by the original form. The constant names are the values
+ * stored in the database.
+ */
 public enum Genero {
     FEMENINO("Femenino"),
     MASCULINO("Masculino");
@@ -11,6 +14,7 @@ public enum Genero {
         this.etiqueta = etiqueta;
     }
 
+    /** @return the Spanish label shown to users */
     public String etiqueta() {
         return etiqueta;
     }

@@ -1,12 +1,23 @@
 package com.saludxpert.dominio;
 
-/** Normalización y validación de campos de texto. Una sola implementación para todo el dominio. */
+/**
+ * Text normalization and validation. One implementation for the whole domain, so
+ * registration and profile editing apply exactly the same rules.
+ */
 final class Texto {
 
     private Texto() {
     }
 
-    /** Texto obligatorio: se recorta y no puede quedar vacío ni exceder el máximo. */
+    /**
+     * Required text: trimmed, non-empty and within the maximum length.
+     *
+     * @param valor  raw text
+     * @param campo  field name used in the error message
+     * @param maximo maximum allowed length
+     * @return the trimmed text
+     * @throws ValidacionException if it is null, blank or too long
+     */
     static String requerido(final String valor, final String campo, final int maximo) {
         if (valor == null || valor.isBlank()) {
             throw new ValidacionException(campo + " es obligatorio.");
@@ -16,7 +27,15 @@ final class Texto {
         return limpio;
     }
 
-    /** Texto opcional: vacío se convierte en null. */
+    /**
+     * Optional text: empty becomes null.
+     *
+     * @param valor  raw text
+     * @param campo  field name used in the error message
+     * @param maximo maximum allowed length
+     * @return the trimmed text, or null if it was null or blank
+     * @throws ValidacionException if it is too long
+     */
     static String opcional(final String valor, final String campo, final int maximo) {
         if (valor == null || valor.isBlank()) {
             return null;

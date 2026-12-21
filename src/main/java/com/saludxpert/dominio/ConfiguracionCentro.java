@@ -5,16 +5,16 @@ import java.time.ZoneId;
 import java.util.Objects;
 
 /**
- * Reglas de agendamiento de un centro médico. Cada centro configura las suyas; nada de esto está
- * escrito en el código.
+ * Scheduling rules of a medical center. Each center configures its own; none of
+ * this is hardcoded.
  *
- * @param nombre                  nombre del centro, tal como se muestra en la aplicación
- * @param duracionFranjaMin       minutos que dura cada cita (5 a 240)
- * @param antelacionMinimaMin     con cuántos minutos de anticipación como mínimo hay que pedir una cita
- * @param diasMaxAnticipacion     con cuántos días de anticipación como máximo se puede pedir una cita
- * @param horasLimiteCancelacion  hasta cuántas horas antes de la cita puede un paciente cancelarla o moverla
- * @param maxCitasPendientes      cuántas citas pendientes puede tener un paciente a la vez
- * @param zonaHoraria             zona horaria del centro: de ella salen "hoy" y "ahora"
+ * @param nombre                 center name, as shown in the application
+ * @param duracionFranjaMin      minutes each appointment lasts (5 to 240)
+ * @param antelacionMinimaMin    minimum minutes of lead time required to book
+ * @param diasMaxAnticipacion    maximum days ahead an appointment can be booked
+ * @param horasLimiteCancelacion hours before the appointment when a patient can still cancel or move it
+ * @param maxCitasPendientes     pending appointments a patient may hold at once
+ * @param zonaHoraria           center time zone: "today" and "now" come from it
  */
 public record ConfiguracionCentro(
         String nombre,
@@ -35,7 +35,13 @@ public record ConfiguracionCentro(
         Objects.requireNonNull(zonaHoraria, "zonaHoraria");
     }
 
-    /** Interpreta el nombre de una zona horaria (por ejemplo "America/Santo_Domingo"). */
+    /**
+     * Parses a time-zone name (for example "America/Santo_Domingo").
+     *
+     * @param id IANA time-zone id
+     * @return the resolved zone
+     * @throws ValidacionException if the id is null, blank or unknown
+     */
     public static ZoneId zona(final String id) {
         try {
             return ZoneId.of(id == null ? "" : id.trim());

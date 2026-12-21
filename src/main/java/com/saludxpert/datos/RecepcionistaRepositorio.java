@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Perfiles de recepcionista. */
+/** Receptionist profiles ({@code recepcionistas}). */
 public final class RecepcionistaRepositorio {
 
     private static final String SELECT = "SELECT r.id, r.usuario_id, r.nombre, r.apellidos, r.cedula, r.telefono, "
@@ -40,29 +40,54 @@ public final class RecepcionistaRepositorio {
 
     private final Jdbc jdbc;
 
+    /**
+     * @param jdbc connection access
+     */
     public RecepcionistaRepositorio(final Jdbc jdbc) {
         this.jdbc = jdbc;
     }
 
+    /**
+     * @param id profile id
+     * @return the receptionist (with account email and active flag), or empty
+     */
     public Optional<Recepcionista> buscarPorId(final long id) {
         return jdbc.queryOne(SELECT + " WHERE r.id = ?", ps -> ps.setLong(1, id), MAPPER);
     }
 
+    /**
+     * @param usuarioId id of the owning account
+     * @return the receptionist profile of that account, or empty
+     */
     public Optional<Recepcionista> buscarPorUsuarioId(final long usuarioId) {
         return jdbc.queryOne(SELECT + " WHERE r.usuario_id = ?", ps -> ps.setLong(1, usuarioId), MAPPER);
     }
 
+    /** @return every receptionist, ordered by last names and first name */
     public List<Recepcionista> listar() {
         return jdbc.query(SELECT + ORDEN, StatementBinder.NONE, MAPPER);
     }
 
-    /** Busca por nombre completo. No distingue mayúsculas ni acentos, y % o _ no son comodines. */
+    /**
+     * Searches by full name. Case- and accent-insensitive, and % or _ are not
+     * treated as wildcards.
+     *
+     * @param texto name fragment
+     * @return matching receptionists, ordered by last names and first name
+     */
     public List<Recepcionista> buscar(final String texto) {
         return jdbc.query(SELECT + " WHERE CONCAT(r.nombre, ' ', r.apellidos) LIKE ? ESCAPE '" + Busqueda.ESCAPE
                 + "'" + ORDEN, ps -> ps.setString(1, Busqueda.contiene(texto)), MAPPER);
     }
 
-    /** @throws com.saludxpert.db.ClaveDuplicadaException si la cédula o la cuenta ya tienen perfil */
+    /**
+     * Creates a receptionist profile for an existing account.
+     *
+     * @param usuarioId id of the owning account
+     * @param nueva     validated profile data
+     * @return the stored receptionist with its generated id
+     * @throws com.saludxpert.db.ClaveDuplicadaException if the cedula or the account already has a profile
+     */
     public Recepcionista insertar(final long usuarioId, final NuevaRecepcionista nueva) {
         final long id = jdbc.insert("INSERT INTO recepcionistas (usuario_id, nombre, apellidos, cedula, telefono, "
                 + "genero, fecha_nacimiento) VALUES (?, ?, ?, ?, ?, ?, ?)", ps -> {
@@ -77,7 +102,13 @@ public final class RecepcionistaRepositorio {
         return buscarPorId(id).orElseThrow(() -> new IllegalStateException("La recepcionista recién creada no se encuentra."));
     }
 
-    /** @return true si la recepcionista existe */
+    /**
+     * Updates the editable fields; cedula and email are immutable.
+     *
+     * @param id profile id
+     * @param c  new values (a null birth date clears it)
+     * @return true if the receptionist exists
+     */
     public boolean actualizar(final long id, final CambiosRecepcionista c) {
         return jdbc.update("UPDATE recepcionistas SET nombre = ?, apellidos = ?, telefono = ?, genero = ?, fecha_nacimiento = ? "
                 + "WHERE id = ?", ps -> {
@@ -90,6 +121,11 @@ public final class RecepcionistaRepositorio {
                 }) > 0;
     }
 
+    /**
+     * @param id       profile id
+     * @param telefono new phone
+     * @return true if the receptionist exists
+     */
     public boolean actualizarTelefono(final long id, final Telefono telefono) {
         return jdbc.update("UPDATE recepcionistas SET telefono = ? WHERE id = ?", ps -> {
             ps.setString(1, telefono.valor());

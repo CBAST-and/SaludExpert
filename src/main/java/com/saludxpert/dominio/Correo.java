@@ -1,10 +1,13 @@
 package com.saludxpert.dominio;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Dirección de correo normalizada (minúsculas, sin espacios). El dominio debe
- * tener al menos un punto: "usuario@servidor" se rechaza, a diferencia de la v1.
+ * Normalized email address (lowercase, no spaces). The domain must contain at
+ * least one dot: "user@server" is rejected, unlike in v1.
+ *
+ * @param valor the normalized address
  */
 public record Correo(String valor) {
 
@@ -16,12 +19,18 @@ public record Correo(String valor) {
         if (valor == null || valor.isBlank()) {
             throw new ValidacionException("El correo es obligatorio.");
         }
-        valor = valor.trim().toLowerCase(java.util.Locale.ROOT);
+        valor = valor.trim().toLowerCase(Locale.ROOT);
         if (valor.length() > MAXIMO || !FORMATO.matcher(valor).matches()) {
             throw new ValidacionException("El correo no tiene un formato válido.");
         }
     }
 
+    /**
+     * Creates an email from user input (trimmed and lowercased).
+     *
+     * @param texto raw address
+     * @return the normalized address
+     */
     public static Correo de(final String texto) {
         return new Correo(texto);
     }

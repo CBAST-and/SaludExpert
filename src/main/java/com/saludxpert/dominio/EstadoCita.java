@@ -1,6 +1,9 @@
 package com.saludxpert.dominio;
 
-/** Estado de una cita. Una cita cancelada libera la franja horaria. */
+/**
+ * State of an appointment. A cancelled appointment frees its time slot.
+ * The constant names are the values stored in the database.
+ */
 public enum EstadoCita {
     PENDIENTE("Pendiente"),
     EN_CURSO("En curso"),
@@ -13,18 +16,26 @@ public enum EstadoCita {
         this.etiqueta = etiqueta;
     }
 
+    /** @return the Spanish label shown to users */
     public String etiqueta() {
         return etiqueta;
     }
 
-    /** Las citas activas son las que ocupan la franja del doctor. */
+    /**
+     * Whether the appointment still occupies the doctor's slot.
+     *
+     * @return true unless the state is {@link #CANCELADA}
+     */
     public boolean ocupaFranja() {
         return this != CANCELADA;
     }
 
     /**
-     * Cambios de estado permitidos: pendiente pasa a en curso o a cancelada, y en curso pasa a
-     * finalizada. Finalizada y cancelada son definitivas.
+     * Allowed state changes: pending goes to in progress or cancelled, and in
+     * progress goes to finished. Finished and cancelled are final.
+     *
+     * @param destino requested new state
+     * @return true if the change is allowed from the current state
      */
     public boolean puedePasarA(final EstadoCita destino) {
         return switch (this) {

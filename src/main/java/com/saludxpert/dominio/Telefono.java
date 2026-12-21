@@ -1,6 +1,11 @@
 package com.saludxpert.dominio;
 
-/** Teléfono de 10 dígitos (formato dominicano). Se acepta con guiones, espacios o paréntesis. */
+/**
+ * Phone number of 10 digits (Dominican format). Accepted with dashes, spaces or
+ * parentheses; stored as digits only.
+ *
+ * @param valor the 10 digits, without separators
+ */
 public record Telefono(String valor) {
 
     private static final int DIGITOS = 10;
@@ -15,11 +20,21 @@ public record Telefono(String valor) {
         }
     }
 
+    /**
+     * Creates a phone from user input; separators are removed.
+     *
+     * @param texto raw text, possibly with dashes, spaces or parentheses
+     * @return the normalized phone
+     */
     public static Telefono de(final String texto) {
         return new Telefono(texto);
     }
 
-    /** Formato de pantalla: 809-555-1234. */
+    /**
+     * Display format: 809-555-1234.
+     *
+     * @return the phone grouped as 3-3-4 digits
+     */
     public String formateado() {
         return valor.substring(0, 3) + "-" + valor.substring(3, 6) + "-" + valor.substring(6);
     }

@@ -1,8 +1,11 @@
 package com.saludxpert.dominio;
 
 /**
- * Cédula dominicana: 11 dígitos. Se acepta con guiones o espacios y se guarda
- * sin ellos. Si hay que admitir otros documentos, el cambio va solo aquí.
+ * Dominican cedula: 11 digits. Accepted with dashes or spaces, stored without
+ * them. If other identity documents must be supported, this is the only place
+ * to change.
+ *
+ * @param valor the 11 digits, without separators
  */
 public record Cedula(String valor) {
 
@@ -18,11 +21,21 @@ public record Cedula(String valor) {
         }
     }
 
+    /**
+     * Creates a cedula from user input; separators are removed.
+     *
+     * @param texto raw text, possibly with dashes or spaces
+     * @return the normalized cedula
+     */
     public static Cedula de(final String texto) {
         return new Cedula(texto);
     }
 
-    /** Formato de pantalla: 001-1234567-8. */
+    /**
+     * Display format: 001-1234567-8.
+     *
+     * @return the cedula grouped as 3-7-1 digits
+     */
     public String formateada() {
         return valor.substring(0, 3) + "-" + valor.substring(3, 10) + "-" + valor.substring(10);
     }
