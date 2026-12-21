@@ -7,9 +7,13 @@ import com.saludxpert.dominio.DiaCerrado;
 import com.saludxpert.dominio.Doctor;
 import com.saludxpert.dominio.Especialidad;
 import com.saludxpert.dominio.NuevaEspecialidad;
+import com.saludxpert.dominio.NuevaRecepcionista;
+import com.saludxpert.dominio.NuevoDoctor;
 import com.saludxpert.dominio.Paciente;
+import com.saludxpert.dominio.Recepcionista;
 import com.saludxpert.dominio.TramoHorario;
 import com.saludxpert.seguridad.Sesion;
+import com.saludxpert.servicios.CuentaCreada;
 import com.saludxpert.servicios.DatosBasicos;
 import com.saludxpert.servicios.DoctorPublico;
 import com.saludxpert.servicios.FichaPaciente;
@@ -26,6 +30,7 @@ import com.saludxpert.ui.vistas.VistaEspecialidades;
 import com.saludxpert.ui.vistas.VistaHorarioDoctorAdmin;
 import com.saludxpert.ui.vistas.VistaMiPerfil;
 import com.saludxpert.ui.vistas.VistaMisCitas;
+import com.saludxpert.ui.vistas.VistaPersonalAdmin;
 import com.saludxpert.ui.vm.AgendaDoctorViewModel;
 import com.saludxpert.ui.vm.AgendarCitaViewModel;
 import com.saludxpert.ui.vm.AgendarParaPacienteViewModel;
@@ -38,8 +43,10 @@ import com.saludxpert.ui.vm.EspecialidadesViewModel;
 import com.saludxpert.ui.vm.HorarioDoctorAdminViewModel;
 import com.saludxpert.ui.vm.MiPerfilViewModel;
 import com.saludxpert.ui.vm.MisCitasViewModel;
+import com.saludxpert.ui.vm.PersonalAdminViewModel;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -65,9 +72,55 @@ final class Pantallas {
             case RECEPCIONISTA -> List.of(citasDelDia(sesion, servicios), buscarPaciente(sesion, servicios),
                     agendarParaPaciente(sesion, servicios));
             case ADMIN -> List.of(centro(sesion, servicios), diasCerrados(sesion, servicios),
-                    horarioDoctor(sesion, servicios), auditoria(sesion, servicios),
-                    especialidades(sesion, servicios));
+                    horarioDoctor(sesion, servicios), personal(sesion, servicios),
+                    auditoria(sesion, servicios), especialidades(sesion, servicios));
         };
+    }
+
+    private static Seccion personal(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Personal", () -> new VistaPersonalAdmin(new PersonalAdminViewModel(sesion,
+                new PersonalAdminViewModel.Personal() {
+                    @Override
+                    public List<PersonalAdminViewModel.Fila> listar(final Sesion s) {
+                        final List<PersonalAdminViewModel.Fila> filas = new ArrayList<>();
+                        servicios.personal.doctores(s).forEach(d -> filas.add(PersonalAdminViewModel.Fila.de(d)));
+                        servicios.personal.recepcionistas(s).forEach(r -> filas.add(PersonalAdminViewModel.Fila.de(r)));
+                        return filas;
+                    }
+
+                    @Override
+                    public int desactivar(final Sesion s, final long usuarioId) {
+                        return servicios.cuentas.desactivar(s, usuarioId);
+                    }
+
+                    @Override
+                    public void reactivar(final Sesion s, final long usuarioId) {
+                        servicios.cuentas.reactivar(s, usuarioId);
+                    }
+
+                    @Override
+                    public String restablecerPassword(final Sesion s, final long usuarioId) {
+                        return servicios.cuentas.restablecerPassword(s, usuarioId);
+                    }
+                },
+                new PersonalAdminViewModel.Altas() {
+                    @Override
+                    public CuentaCreada<Doctor> crearDoctor(final Sesion s, final String correo,
+                            final NuevoDoctor datos) {
+                        return servicios.registro.registrarDoctor(s, correo, datos);
+                    }
+
+                    @Override
+                    public CuentaCreada<Recepcionista> crearRecepcionista(final Sesion s, final String correo,
+                            final NuevaRecepcionista datos) {
+                        return servicios.registro.registrarRecepcionista(s, correo, datos);
+                    }
+
+                    @Override
+                    public List<Especialidad> especialidades(final Sesion s) {
+                        return servicios.directorio.especialidades(s);
+                    }
+                })));
     }
 
     private static Seccion horarioDoctor(final Sesion sesion, final Servicios servicios) {

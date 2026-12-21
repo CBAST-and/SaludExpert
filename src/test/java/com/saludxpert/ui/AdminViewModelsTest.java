@@ -14,16 +14,23 @@ import com.saludxpert.dominio.Doctor;
 import com.saludxpert.dominio.Especialidad;
 import com.saludxpert.dominio.Genero;
 import com.saludxpert.dominio.NuevaEspecialidad;
+import com.saludxpert.dominio.NuevaRecepcionista;
+import com.saludxpert.dominio.NuevoDoctor;
+import com.saludxpert.dominio.PasswordHash;
+import com.saludxpert.dominio.Recepcionista;
 import com.saludxpert.dominio.RegistroAuditoria;
 import com.saludxpert.dominio.Rol;
 import com.saludxpert.dominio.Telefono;
 import com.saludxpert.dominio.TramoHorario;
+import com.saludxpert.dominio.Usuario;
 import com.saludxpert.dominio.ValidacionException;
 import com.saludxpert.seguridad.Sesion;
+import com.saludxpert.servicios.CuentaCreada;
 import com.saludxpert.ui.vm.AuditoriaViewModel;
 import com.saludxpert.ui.vm.DiasCerradosViewModel;
 import com.saludxpert.ui.vm.EspecialidadesViewModel;
 import com.saludxpert.ui.vm.HorarioDoctorAdminViewModel;
+import com.saludxpert.ui.vm.PersonalAdminViewModel;
 import com.saludxpert.ui.vm.Resultado;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -284,5 +291,87 @@ class AdminViewModelsTest {
         final String vacio = (String) assertInstanceOf(Resultado.Exito.class, vm.guardar()).valor();
         assertTrue(vacio.contains("horario del centro"));
         assertEquals(List.of("10:2", "10:0"), llamadas);
+    }
+
+    // ------------------------------------------------------------------------------ personal
+
+    @Test
+    void personalListaGestionaCuentasYCreaPersonal() {
+        final List<String> llamadas = new ArrayList<>();
+        final Usuario cuenta = new Usuario(5, Correo.de("luis@doctor.saludxpert.com"),
+                new PasswordHash("$argon2id$v=19$m=64,t=1,p=1$" + "a".repeat(22) + "$" + "a".repeat(43)),
+                Rol.DOCTOR, true, true, 0, null, null, AHORA);
+        final PersonalAdminViewModel vm = new PersonalAdminViewModel(sesion(),
+                new PersonalAdminViewModel.Personal() {
+                    @Override
+                    public List<PersonalAdminViewModel.Fila> listar(final Sesion s) {
+                        return List.of(PersonalAdminViewModel.Fila.de(doctor()));
+                    }
+
+                    @Override
+                    public int desactivar(final Sesion s, final long usuarioId) {
+                        llamadas.add("desactivar:" + usuarioId);
+                        return 2;
+                    }
+
+                    @Override
+                    public void reactivar(final Sesion s, final long usuarioId) {
+                        llamadas.add("reactivar:" + usuarioId);
+                    }
+
+                    @Override
+                    public String restablecerPassword(final Sesion s, final long usuarioId) {
+                        llamadas.add("reset:" + usuarioId);
+                        return "Temp-1234";
+                    }
+                },
+                new PersonalAdminViewModel.Altas() {
+                    @Override
+                    public CuentaCreada<Doctor> crearDoctor(final Sesion s, final String correo,
+                            final NuevoDoctor datos) {
+                        llamadas.add("doctor:" + correo + ":" + datos.especialidadId());
+                        return new CuentaCreada<>(doctor(), cuenta, "Temp-ABCD");
+                    }
+
+                    @Override
+                    public CuentaCreada<Recepcionista> crearRecepcionista(final Sesion s, final String correo,
+                            final NuevaRecepcionista datos) {
+                        llamadas.add("recepcion:" + correo);
+                        return new CuentaCreada<>(null, cuenta, "Temp-EFGH");
+                    }
+
+                    @Override
+                    public List<Especialidad> especialidades(final Sesion s) {
+                        return List.of(new Especialidad(1, "Cardiología", null));
+                    }
+                });
+
+        assertInstanceOf(Resultado.Exito.class, vm.cargar());
+        assertEquals(1, vm.filas().size());
+        assertEquals("Doctor", vm.filas().get(0).tipo());
+        assertEquals("Selecciona una persona de la lista.", mensaje(vm.desactivar()));
+
+        vm.seleccionada().set(vm.filas().get(0));
+        final String aviso = (String) assertInstanceOf(Resultado.Exito.class, vm.desactivar()).valor();
+        assertTrue(aviso.contains("2 citas activas"));
+        assertInstanceOf(Resultado.Exito.class, vm.reactivar());
+        assertInstanceOf(Resultado.Exito.class, vm.restablecerPassword());
+        assertEquals("Temp-1234", vm.passwordTemporal().get());
+        assertEquals(List.of("desactivar:5", "reactivar:5", "reset:5"), llamadas);
+
+        vm.correo().set("nuevo@doctor.saludxpert.com");
+        vm.nombre().set("Luis");
+        vm.apellidos().set("Gómez");
+        vm.cedula().set("00212345678");
+        vm.telefono().set("8091112222");
+        assertEquals("Selecciona el género.", mensaje(vm.crear()));
+        vm.genero().set(Genero.MASCULINO);
+        assertEquals("Selecciona una especialidad.", mensaje(vm.crear()));
+        vm.especialidad().set(new Especialidad(1, "Cardiología", null));
+        final String creado = (String) assertInstanceOf(Resultado.Exito.class, vm.crear()).valor();
+        assertTrue(creado.contains("Temp-ABCD"));
+        assertEquals("Temp-ABCD", vm.passwordTemporal().get());
+        assertEquals("", vm.correo().get());
+        assertTrue(llamadas.contains("doctor:nuevo@doctor.saludxpert.com:1"));
     }
 }
