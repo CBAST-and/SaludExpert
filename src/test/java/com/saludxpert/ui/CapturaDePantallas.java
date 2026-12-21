@@ -185,6 +185,12 @@ public final class CapturaDePantallas extends Application {
                             final NuevaRecepcionista datos) {
                         return null;
                     }
+
+                    @Override
+                    public List<Especialidad> especialidades(final Sesion s) {
+                        return List.of(new Especialidad(1, "Medicina general", null),
+                                new Especialidad(2, "Pediatría", null));
+                    }
                 });
     }
 

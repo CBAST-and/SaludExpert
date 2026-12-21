@@ -21,7 +21,6 @@ public final class VistaMisConsultas extends VBox {
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
-    private final MisConsultasViewModel vm;
     private final Label error = etiqueta("", "sx-error");
     private final TableView<ConsultaDetalle> tabla = new TableView<>();
     private final TextArea notas = new TextArea();
@@ -31,7 +30,6 @@ public final class VistaMisConsultas extends VBox {
      * @param vm view model wired to the services
      */
     public VistaMisConsultas(final MisConsultasViewModel vm) {
-        this.vm = vm;
         setSpacing(8);
         setPadding(new Insets(8, 0, 8, 0));
 
