@@ -53,6 +53,13 @@ public final class Disponibilidad {
             String motivoCierre,
             Set<LocalTime> horasOcupadas,
             LocalDateTime ahora) {
+
+        public Entrada {
+            // Defensive copies: the entry stays immutable even if callers reuse their collections.
+            horarioCentro = List.copyOf(horarioCentro);
+            horarioDoctor = List.copyOf(horarioDoctor);
+            horasOcupadas = Set.copyOf(horasOcupadas);
+        }
     }
 
     /**
