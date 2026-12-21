@@ -1,0 +1,237 @@
+package com.saludxpert.ui;
+
+import com.saludxpert.dominio.CambiosPerfilPaciente;
+import com.saludxpert.dominio.Cita;
+import com.saludxpert.dominio.CitaDetalle;
+import com.saludxpert.dominio.Especialidad;
+import com.saludxpert.dominio.NuevaEspecialidad;
+import com.saludxpert.dominio.Paciente;
+import com.saludxpert.seguridad.Sesion;
+import com.saludxpert.servicios.DatosBasicos;
+import com.saludxpert.servicios.DoctorPublico;
+import com.saludxpert.servicios.FichaPaciente;
+import com.saludxpert.ui.vistas.Seccion;
+import com.saludxpert.ui.vistas.VistaAgendaDoctor;
+import com.saludxpert.ui.vistas.VistaAgendarCita;
+import com.saludxpert.ui.vistas.VistaAgendarParaPaciente;
+import com.saludxpert.ui.vistas.VistaAuditoria;
+import com.saludxpert.ui.vistas.VistaBuscarPaciente;
+import com.saludxpert.ui.vistas.VistaCitasDelDia;
+import com.saludxpert.ui.vistas.VistaEspecialidades;
+import com.saludxpert.ui.vistas.VistaMiPerfil;
+import com.saludxpert.ui.vistas.VistaMisCitas;
+import com.saludxpert.ui.vm.AgendaDoctorViewModel;
+import com.saludxpert.ui.vm.AgendarCitaViewModel;
+import com.saludxpert.ui.vm.AgendarParaPacienteViewModel;
+import com.saludxpert.ui.vm.AuditoriaViewModel;
+import com.saludxpert.ui.vm.BuscarPacienteViewModel;
+import com.saludxpert.ui.vm.CitasDelDiaViewModel;
+import com.saludxpert.ui.vm.EspecialidadesViewModel;
+import com.saludxpert.ui.vm.MiPerfilViewModel;
+import com.saludxpert.ui.vm.MisCitasViewModel;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+/**
+ * Builds the sections the main panel offers to each role, adapting the real
+ * services to the small interfaces the view models depend on (so the view
+ * models stay testable without a database).
+ */
+final class Pantallas {
+
+    private Pantallas() {
+    }
+
+    /**
+     * @param sesion    current session
+     * @param servicios composition root with all services
+     * @return the sections for that role; empty while a role's screens are not built yet
+     */
+    static List<Seccion> para(final Sesion sesion, final Servicios servicios) {
+        return switch (sesion.rol()) {
+            case PACIENTE -> List.of(agendarCita(sesion, servicios), misCitas(sesion, servicios),
+                    miPerfil(sesion, servicios));
+            case DOCTOR -> List.of(agendaDoctor(sesion, servicios));
+            case RECEPCIONISTA -> List.of(citasDelDia(sesion, servicios), buscarPaciente(sesion, servicios),
+                    agendarParaPaciente(sesion, servicios));
+            case ADMIN -> List.of(auditoria(sesion, servicios), especialidades(sesion, servicios));
+        };
+    }
+
+    private static Seccion agendaDoctor(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Agenda del día", () -> new VistaAgendaDoctor(new AgendaDoctorViewModel(sesion,
+                new AgendaDoctorViewModel.Agenda() {
+                    @Override
+                    public List<CitaDetalle> delDia(final Sesion s, final LocalDate fecha) {
+                        return servicios.citas.agendaDelDoctor(s, fecha);
+                    }
+
+                    @Override
+                    public void iniciar(final Sesion s, final long citaId) {
+                        servicios.citas.iniciarAtencion(s, citaId);
+                    }
+
+                    @Override
+                    public void finalizar(final Sesion s, final long citaId) {
+                        servicios.citas.finalizarAtencion(s, citaId);
+                    }
+
+                    @Override
+                    public void cancelar(final Sesion s, final long citaId, final String motivo) {
+                        servicios.citas.cancelar(s, citaId, motivo);
+                    }
+
+                    @Override
+                    public FichaPaciente ficha(final Sesion s, final long pacienteId) {
+                        return servicios.fichas.ver(s, pacienteId);
+                    }
+                })));
+    }
+
+    private static Seccion auditoria(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Auditoría", () -> new VistaAuditoria(new AuditoriaViewModel(sesion,
+                (s, limite) -> servicios.auditoria.listarRecientes(s, limite))));
+    }
+
+    private static Seccion especialidades(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Especialidades", () -> new VistaEspecialidades(new EspecialidadesViewModel(sesion,
+                new EspecialidadesViewModel.Especialidades() {
+                    @Override
+                    public List<Especialidad> listar(final Sesion s) {
+                        return servicios.directorio.especialidades(s);
+                    }
+
+                    @Override
+                    public Especialidad crear(final Sesion s, final NuevaEspecialidad datos) {
+                        return servicios.especialidades.crear(s, datos);
+                    }
+
+                    @Override
+                    public Especialidad editar(final Sesion s, final long id, final NuevaEspecialidad datos) {
+                        return servicios.especialidades.editar(s, id, datos);
+                    }
+
+                    @Override
+                    public void eliminar(final Sesion s, final long id) {
+                        servicios.especialidades.eliminar(s, id);
+                    }
+                })));
+    }
+
+    private static Seccion citasDelDia(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Citas del día", () -> new VistaCitasDelDia(new CitasDelDiaViewModel(sesion,
+                new CitasDelDiaViewModel.CitasDelDia() {
+                    @Override
+                    public List<CitaDetalle> delDia(final Sesion s, final LocalDate fecha) {
+                        return servicios.citas.citasDelDia(s, fecha);
+                    }
+
+                    @Override
+                    public void cancelar(final Sesion s, final long citaId, final String motivo) {
+                        servicios.citas.cancelar(s, citaId, motivo);
+                    }
+                })));
+    }
+
+    private static Seccion buscarPaciente(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Buscar paciente", () -> new VistaBuscarPaciente(new BuscarPacienteViewModel(sesion,
+                new BuscarPacienteViewModel.Pacientes() {
+                    @Override
+                    public List<DatosBasicos> buscar(final Sesion s, final String texto) {
+                        return servicios.pacientes.buscar(s, texto);
+                    }
+
+                    @Override
+                    public FichaPaciente ficha(final Sesion s, final long pacienteId) {
+                        return servicios.fichas.ver(s, pacienteId);
+                    }
+                })));
+    }
+
+    private static Seccion agendarParaPaciente(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Agendar para un paciente", () -> new VistaAgendarParaPaciente(
+                new AgendarParaPacienteViewModel(sesion,
+                        (s, texto) -> servicios.pacientes.buscar(s, texto),
+                        new AgendarParaPacienteViewModel.Directorio() {
+                            @Override
+                            public List<Especialidad> especialidades(final Sesion s) {
+                                return servicios.directorio.especialidades(s);
+                            }
+
+                            @Override
+                            public List<DoctorPublico> doctoresDeEspecialidad(final Sesion s, final long especialidadId) {
+                                return servicios.directorio.doctoresDeEspecialidad(s, especialidadId);
+                            }
+                        },
+                        new AgendarParaPacienteViewModel.Reserva() {
+                            @Override
+                            public List<LocalTime> franjas(final Sesion s, final long doctorId, final LocalDate fecha) {
+                                return servicios.citas.franjasDisponibles(s, doctorId, fecha);
+                            }
+
+                            @Override
+                            public Cita agendar(final Sesion s, final long pacienteId, final long doctorId,
+                                    final LocalDate fecha, final LocalTime hora, final String motivo) {
+                                return servicios.citas.agendarParaPaciente(s, pacienteId, doctorId, fecha, hora, motivo);
+                            }
+                        })));
+    }
+
+    private static Seccion agendarCita(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Agendar cita", () -> new VistaAgendarCita(new AgendarCitaViewModel(sesion,
+                new AgendarCitaViewModel.Directorio() {
+                    @Override
+                    public List<Especialidad> especialidades(final Sesion s) {
+                        return servicios.directorio.especialidades(s);
+                    }
+
+                    @Override
+                    public List<DoctorPublico> doctoresDeEspecialidad(final Sesion s, final long especialidadId) {
+                        return servicios.directorio.doctoresDeEspecialidad(s, especialidadId);
+                    }
+                },
+                new AgendarCitaViewModel.Reserva() {
+                    @Override
+                    public List<LocalTime> franjas(final Sesion s, final long doctorId, final LocalDate fecha) {
+                        return servicios.citas.franjasDisponibles(s, doctorId, fecha);
+                    }
+
+                    @Override
+                    public Cita agendar(final Sesion s, final long doctorId, final LocalDate fecha,
+                            final LocalTime hora, final String motivo) {
+                        return servicios.citas.agendarComoPaciente(s, doctorId, fecha, hora, motivo);
+                    }
+                })));
+    }
+
+    private static Seccion misCitas(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Mis citas", () -> new VistaMisCitas(new MisCitasViewModel(sesion,
+                new MisCitasViewModel.CitasPropias() {
+                    @Override
+                    public List<CitaDetalle> listar(final Sesion s) {
+                        return servicios.citas.misCitas(s);
+                    }
+
+                    @Override
+                    public void cancelar(final Sesion s, final long citaId, final String motivo) {
+                        servicios.citas.cancelar(s, citaId, motivo);
+                    }
+                })));
+    }
+
+    private static Seccion miPerfil(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Mi perfil", () -> new VistaMiPerfil(new MiPerfilViewModel(sesion,
+                new MiPerfilViewModel.PerfilPropio() {
+                    @Override
+                    public FichaPaciente ver(final Sesion s, final long pacienteId) {
+                        return servicios.fichas.ver(s, pacienteId);
+                    }
+
+                    @Override
+                    public Paciente actualizar(final Sesion s, final CambiosPerfilPaciente cambios) {
+                        return servicios.perfil.actualizarPerfilPaciente(s, cambios);
+                    }
+                })));
+    }
+}

@@ -8,7 +8,6 @@ import com.saludxpert.dominio.Paciente;
 import com.saludxpert.dominio.Telefono;
 import com.saludxpert.dominio.TipoSangre;
 import com.saludxpert.dominio.ValidacionException;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -150,7 +149,7 @@ public final class RegistroViewModel {
      * @return the created patient on success, or a user-facing failure message
      */
     public Resultado<Paciente> registrar() {
-        final String c = texto(correo);
+        final String c = Campos.texto(correo);
         final String p = password.get() == null ? "" : password.get();
         final String confirmar = confirmacion.get() == null ? "" : confirmacion.get();
         if (c.isEmpty()) {
@@ -181,45 +180,18 @@ public final class RegistroViewModel {
             throw new ValidacionException("Selecciona tu género.");
         }
         return new NuevoPaciente(
-                texto(nombre),
-                texto(apellido),
-                Cedula.de(texto(cedula)),
-                Telefono.de(texto(telefono)),
+                Campos.texto(nombre),
+                Campos.texto(apellido),
+                Cedula.de(Campos.texto(cedula)),
+                Telefono.de(Campos.texto(telefono)),
                 genero.get(),
                 fechaNacimiento.get(),
-                entero(texto(estatura), "La estatura debe ser un número entero, en centímetros."),
-                decimal(texto(peso), "El peso debe ser un número, en libras."),
+                Campos.entero(Campos.texto(estatura), "La estatura debe ser un número entero, en centímetros."),
+                Campos.decimal(Campos.texto(peso), "El peso debe ser un número, en libras."),
                 tipoSangre.get(),
-                texto(seguro),
-                texto(direccion),
-                texto(enfermedades),
-                texto(antecedentes));
-    }
-
-    private static String texto(final StringProperty propiedad) {
-        return propiedad.get() == null ? "" : propiedad.get().trim();
-    }
-
-    private static Integer entero(final String texto, final String mensaje) {
-        if (texto.isEmpty()) {
-            return null;
-        }
-        try {
-            return Integer.valueOf(texto);
-        } catch (NumberFormatException e) {
-            throw new ValidacionException(mensaje);
-        }
-    }
-
-    private static BigDecimal decimal(final String texto, final String mensaje) {
-        if (texto.isEmpty()) {
-            return null;
-        }
-        try {
-            // Accepts both "150.5" and the local decimal comma "150,5".
-            return new BigDecimal(texto.replace(',', '.'));
-        } catch (NumberFormatException e) {
-            throw new ValidacionException(mensaje);
-        }
+                Campos.texto(seguro),
+                Campos.texto(direccion),
+                Campos.texto(enfermedades),
+                Campos.texto(antecedentes));
     }
 }

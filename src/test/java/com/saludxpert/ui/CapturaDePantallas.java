@@ -92,7 +92,7 @@ public final class CapturaDePantallas extends Application {
         pendientes.add(new Captura("6-cambio-password", ancho, alto, () -> new VistaCambioPassword(
                 new CambioPasswordViewModel(sesion(Rol.DOCTOR, true), (s, a, n) -> s), s -> { }, () -> { })));
         pendientes.add(new Captura("7-panel-principal", 1350, 785, () -> new VistaPanelPrincipal(
-                sesion(Rol.PACIENTE, false), "Centro médico", () -> { })));
+                sesion(Rol.PACIENTE, false), "Centro médico", List.of(), () -> { })));
         pendientes.add(new Captura("8-registro", ancho, alto, () -> {
             final VistaRegistro v = new VistaRegistro(new RegistroViewModel((c, p, d) -> null), () -> { }, () -> { },
                     () -> { });

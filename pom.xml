@@ -104,6 +104,11 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
                 <version>3.12.0</version>
+                <configuration>
+                    <!-- Keep every doclint check except "missing": self-explanatory enum
+                         constants and @return-only getters would otherwise flood the report. -->
+                    <doclint>all,-missing</doclint>
+                </configuration>
             </plugin>
             <!-- Aplicar migraciones sin abrir la interfaz: mvn compile exec:java@migrate -->
             <plugin>

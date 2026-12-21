@@ -175,7 +175,8 @@ public final class Navegador {
         } catch (RuntimeException e) {
             LOG.warn("No se pudo leer el nombre del centro", e);
         }
-        final VistaPanelPrincipal vista = new VistaPanelPrincipal(sesion, centro, this::cerrarSesion);
+        final VistaPanelPrincipal vista = new VistaPanelPrincipal(sesion, centro, Pantallas.para(sesion, servicios),
+                this::cerrarSesion);
         final Rectangle2D pantalla = Screen.getPrimary().getVisualBounds();
         final double ancho = Math.min(ANCHO_PRINCIPAL, pantalla.getWidth());
         final double alto = Math.min(ALTO_PRINCIPAL, pantalla.getHeight());
