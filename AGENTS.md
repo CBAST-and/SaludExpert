@@ -43,7 +43,7 @@ All commands from the repository root, with `JAVA_HOME` pointing to JDK 21+:
 | All runnable tests (database tests self-skip) | `mvn test` |
 | One test class | `mvn test -Dtest=DisponibilidadTest` |
 | One test method | `mvn test -Dtest=CitaServicioTest#unPacienteAgendaYLaFranjaDejaDeEstarDisponible` |
-| Javadoc | `mvn javadoc:javadoc` (output in `target/site/apidocs`) |
+| Javadoc | `mvn javadoc:javadoc` (output in `target/reports/apidocs`) |
 
 Commands that require a database (do not run here): `mvn javafx:run`,
 `mvn compile exec:java@migrate`.

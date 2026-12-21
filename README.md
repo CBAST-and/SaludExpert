@@ -120,7 +120,7 @@ The test database name must end in `_test` - those tests drop their tables.
 mvn javadoc:javadoc
 ```
 
-The generated API documentation is written to `target/site/apidocs/index.html`.
+The generated API documentation is written to `target/reports/apidocs/index.html`.
 
 ## Project structure
 
