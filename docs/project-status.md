@@ -92,9 +92,10 @@ Design decisions not to undo without discussion:
    doctor only the clinical record of patients with a non-cancelled appointment, and
    that read is mandatorily audited (if it cannot be audited, the data is not delivered).
 7. **Accounts are never deleted, only deactivated.** A deactivated doctor gets no new appointments.
-8. **Consolidated migrations**: `V1__esquema_base.sql` and `V2__datos_iniciales.sql` are
-   edited directly while no real database exists; when production is created they are
-   frozen and every change goes into `V3`, `V4`...
+8. **Frozen migrations**: `V1__esquema_base.sql` and `V2__datos_iniciales.sql` were
+   consolidated while no database existed. A database with data now exists, so they
+   are frozen: every change goes into a new migration (`V3__consultas_y_lista_espera.sql`
+   is the first).
 9. **Errors are not hidden**: no fake "success"; `ValidacionException` messages are written to be shown to the user.
 
 ## 4. What was finished and how it was checked

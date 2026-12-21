@@ -10,16 +10,14 @@ initial data).
   comparisons, which is why email uniqueness also ignores letter case).
 - **Storage engine:** InnoDB for every table (transactions and foreign keys).
 
-## Migration policy while no real database exists
+## Migration policy
 
-There is **no real database yet**, so `V1` and `V2` are edited in place instead
-of stacking patches (`V3`, `V4`...). To try a change, recreate the databases with
-`database/dev/recrear_bases.sql`.
-
-**The day the production database (or any database with data worth keeping) is
-created, V1 and V2 are frozen**: Flyway detects any change and refuses to
-continue. From that moment every schema change goes in a new migration. See
-`docs/backlog.md` for the decisions worth resolving before freezing.
+`V1` and `V2` were consolidated in place while no database existed. Now that a
+database with data exists, **V1 and V2 are frozen**: Flyway detects any change and
+refuses to continue. Every schema change goes into a new migration
+(`V3__consultas_y_lista_espera.sql` is the first). To recreate a development
+database from scratch, use `database/dev/recrear_bases.sql`. See `docs/backlog.md`
+for the decisions worth resolving.
 
 ## Conventions
 
