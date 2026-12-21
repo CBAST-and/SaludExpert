@@ -7,11 +7,11 @@ end to end**. They are noted here so they are not lost. Security items are in
 Each item says when it is best resolved: **before freezing the database**,
 **Stage N**, or **later** (improvement without urgency).
 
-## Before freezing the database
+## Before changing the schema again
 
-While no real database exists, `V1` and `V2` are edited directly. Before creating
-the production database these decisions are worth making, because afterwards
-every change becomes a new migration:
+`V1` and `V2` are frozen (a database with data exists); every change is a new
+migration. These decisions are worth making before they become migrations, because
+each one implies new tables or columns:
 
 - [ ] **Which identity document a patient may use** (11-digit cedula, or minors and
       foreigners too). See `docs/database-schema.md`.

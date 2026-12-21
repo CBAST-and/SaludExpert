@@ -1,4 +1,4 @@
-# Architecture (through Stage 5b)
+# Architecture
 
 ```
 com.saludxpert
@@ -8,7 +8,7 @@ com.saludxpert
 ├── datos/     Repositories: the only layer that writes SQL
 ├── seguridad/ Argon2id, password policy, permissions per role, session
 ├── servicios/ Use cases: login, registration, accounts, records, appointments, schedule, audit
-└── ui/        JavaFX views and view models (Stage 6, in progress)
+└──   ui/         JavaFX views and view models
 ```
 
 The interface sits on top and only calls `servicios`, passing them the `Sesion`.

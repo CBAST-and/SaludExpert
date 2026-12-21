@@ -30,8 +30,8 @@ brand manual.
 Roboto (headings and text) and Arial Narrow (patient profile labels). Most used
 sizes: 14, 12, 18, 13 and 48 (welcome title). The original left `Dialog` (Swing's
 default font) on 142 components; that is not a design decision, and it is replaced
-by Roboto. Roboto is not bundled with Windows: it is packaged with the application
-in Stage 6.
+by Roboto. Roboto is not bundled with Windows: packaging it with the application is
+still pending (the system font is used today).
 
 ## Window sizes
 
@@ -48,7 +48,7 @@ All images and the 57 original SVG icons are in
 `src/main/resources/com/saludxpert/{images,icons}` with ASCII names.
 `docs/assets-mapping.csv` relates each original name to the new one.
 
-## Stage 6 open items
+## Open visual items
 
 - **SVG:** JavaFX does not render SVG natively. Options: convert the icons to PNG in
   two or three sizes, or use `SVGPath`. Decided when the first screen with icons is migrated.

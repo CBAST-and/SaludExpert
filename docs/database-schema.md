@@ -270,7 +270,7 @@ The seeded values are a reasonable starting point, not an official schedule.
 - **No overlap constraint on schedule shifts**: the application validates
   overlaps; the database only rejects exact duplicate shifts.
 
-## Decisions pending before freezing (see `docs/backlog.md`)
+## Decisions pending (each change now needs a migration, see `docs/backlog.md`)
 
 - Which identity document a patient may use (today: 11-digit cedula only, which
   excludes minors and foreigners).

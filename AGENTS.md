@@ -81,10 +81,13 @@ ui -> servicios -> (dominio, datos, seguridad)
 
 ## Database rules
 
-- The schema is `src/main/resources/db/migration/V1__esquema_base.sql` +
-  `V2__datos_iniciales.sql`, documented in `docs/database-schema.md`.
-- While no real database exists, V1/V2 are edited in place. Once a production
-  database exists they are frozen and every change becomes a new migration.
+- The schema is `V1__esquema_base.sql` + `V2__datos_iniciales.sql` +
+  `V3__consultas_y_lista_espera.sql`, documented in `docs/database-schema.md`.
+- A database with data exists, so **V1 and V2 are frozen**: every schema change is a
+  new migration (`V4`, `V5`...). Never edit an applied migration; Flyway rejects the
+  checksum change. For a DDL-only migration, prefer `IF NOT EXISTS`/guarded statements:
+  MySQL and TiDB do not roll DDL back, so a failed run can leave partial changes that
+  need a manual cleanup plus a Flyway repair.
 - Never store plain-text passwords: repositories accept `PasswordHash` only.
 - Accounts are never deleted, only deactivated. The audit log is append-only.
 

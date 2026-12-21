@@ -102,8 +102,8 @@ write fails, the data is not delivered.
 ## First administrator
 
 The schema ships with no account or known password. On first run,
-`PrimerArranqueServicio` reports whether the first administrator must be created (the
-visual wizard is Stage 6) and only works while none exists.
+`PrimerArranqueServicio` reports whether the first administrator must be created and
+only works while none exists; the first-run wizard creates it.
 
 ## Security backlog
 
@@ -136,7 +136,7 @@ the software works.
   It does not matter today (patients cannot be deactivated from the UI), but it must be
   decided if that is added.
 - **Two-factor authentication (TOTP)** for administrators and doctors.
-- **Session timeout on inactivity.** Interface work, Stage 6.
+- ~~**Session timeout on inactivity.**~~ Done: the main panel logs out after inactivity.
 - **Database secret in a user text file.** It can move to a system store (Windows
   Credential Manager, Keychain) during packaging.
 - **Pepper** (an application-side secret mixed into the password before Argon2id):
@@ -148,9 +148,11 @@ the software works.
 - **Rate limiting on booking and cancelling** (today only a per-patient pending cap
   exists, which prevents hoarding slots but does not stop someone booking and
   cancelling in a loop).
-- **Dependency vulnerability scanning** (OWASP Dependency-Check) in CI. Stage 7.
+- **Dependency vulnerability scanning** (OWASP Dependency-Check): declared in the pom,
+  run with `mvn dependency-check:check`. Wiring it into CI is still pending.
 - **Installer signing** and integrity checks. Bouncy Castle is a signed JAR: packaging
-  must avoid shading it into one JAR (that breaks the signature). Stage 8.
+  must avoid shading it into one JAR (that breaks the signature). The app image keeps
+  the dependencies as separate JARs.
 - **Review the logs when building the UI:** no level (not even DEBUG) may write
   personal or health data.
 

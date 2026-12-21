@@ -1,6 +1,6 @@
 # SaludXpert v2: project status
 
-Handoff document. Cutoff date: December 13, 2026. Read it before touching anything.
+Handoff document. Cutoff date: December 21, 2026. Read it before touching anything.
 
 ## 1. What this is and where it lives
 
@@ -12,8 +12,9 @@ Handoff document. Cutoff date: December 13, 2026. Read it before touching anythi
   `github.com/Jsebathebest/SaludExpert`; the fork's own remote is `CBAST-and/SaludExpert`.
 - Stack: Java 21, JavaFX 21 (screens in code, CSS with the original colors), Maven,
   MySQL 8 / MariaDB 10.5+, HikariCP, Flyway, Argon2id (Bouncy Castle), JUnit 5.
-- The developer works on Windows with VS Code and PowerShell. **There is still no real
-  database** (it will be created at the end; see section 7).
+- The developer works on Windows with VS Code and PowerShell. A **development database
+  now exists** (remote TiDB/MySQL, configured outside Git) and is at schema version V3;
+  there is still no local test database in the agent environment (see section 7).
 
 ## 2. One-line summary
 
@@ -181,7 +182,7 @@ changes: step 1 now says "Paso 1 de 2" and `CapturaDePantallas` added the
 1. Run `CapturaDePantallas` under Xvfb, review the PNGs and fix the design.
 2. Walk the full flow against a local MariaDB (including registering and then logging in)
    and fix whatever fails.
-3. Run the full 316-test suite.
+3. Run the full 379-test suite.
 
 **Stage 6, remaining work:**
 4. ~~Patient registration~~ **Done**; the "Regístrate" link in `VistaLogin` is active.
@@ -289,22 +290,10 @@ schema are best resolved **before creating the real database**:
 
 ## 10. Delivering changes
 
-Work is delivered as **change packages** (`saludxpert-v2-etapaN.zip`) extracted over the
-repository root:
-
-```powershell
-Expand-Archive -Force "$HOME\Downloads\saludxpert-v2-etapaN.zip" -DestinationPath .
-git add -A; git commit -m "refactor: etapa N"; git push
-```
-
-Delivered: `etapa1`, `etapa2`, `etapa3`, `etapa4`, `etapa5` and `etapa5b`. In stage 5 these
-had to be **deleted** before extracting: `src/main/resources/db/migration/V2__especialidades_iniciales.sql`,
-`.../V3__peso_en_libras_y_formatos.sql` and the `database/legacy` folder.
-
-**Pending delivery:** the first interface increment (section 5), the patient registration
-screen and this document go in `saludxpert-v2-etapa6a-en-progreso.zip`. It contains
-`docs/project-status.md`, `tools/verificacion-local/`, `src/main/java/com/saludxpert/App.java`
-(rewritten) and `ui/`, the CSS and `src/test/java/com/saludxpert/ui/`. **Not** a verified delivery.
+Changes are committed directly to `refactor/v2` with Conventional Commits and pushed
+to `origin` once verified. In the past they arrived as **change packages**
+(`saludxpert-v2-etapaN.zip`) extracted over the repository root; `etapa1` to `etapa5b`
+were delivered that way and the zip workflow is no longer used.
 
 ## 11. Project conventions
 
