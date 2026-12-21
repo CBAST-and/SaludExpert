@@ -98,6 +98,12 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
+                <configuration>
+                    <!-- Keep test logs out of the developer's home folder (see logback.xml). -->
+                    <systemPropertyVariables>
+                        <LOG_DIR>${project.build.directory}/logs</LOG_DIR>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
             <!-- Fails fast with a clear message when Maven runs on a JDK older than 21,
                  instead of a confusing UnsupportedClassVersionError at runtime. -->
