@@ -18,7 +18,6 @@ import com.saludxpert.dominio.Telefono;
 import com.saludxpert.dominio.ValidacionException;
 import com.saludxpert.seguridad.Sesion;
 import com.saludxpert.servicios.DatosBasicos;
-import com.saludxpert.servicios.DatosClinicos;
 import com.saludxpert.servicios.DoctorPublico;
 import com.saludxpert.servicios.FichaPaciente;
 import com.saludxpert.ui.vm.AgendarParaPacienteViewModel;

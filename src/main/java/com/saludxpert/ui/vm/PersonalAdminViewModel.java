@@ -15,7 +15,6 @@ import com.saludxpert.seguridad.AccesoDenegadoException;
 import com.saludxpert.seguridad.Sesion;
 import com.saludxpert.servicios.CuentaCreada;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;

@@ -21,7 +21,6 @@ import javafx.scene.layout.VBox;
 /** Reception's "find a patient" section: search and show the basic record. */
 public final class VistaBuscarPaciente extends VBox {
 
-    private final BuscarPacienteViewModel vm;
     private final Label error = etiqueta("", "sx-error");
     private final TextField texto = new TextField();
     private final Button buscar = Componentes.botonPrimario("Buscar");
@@ -33,7 +32,6 @@ public final class VistaBuscarPaciente extends VBox {
      * @param vm view model wired to the services
      */
     public VistaBuscarPaciente(final BuscarPacienteViewModel vm) {
-        this.vm = vm;
         setSpacing(10);
         setPadding(new Insets(8, 0, 8, 0));
 

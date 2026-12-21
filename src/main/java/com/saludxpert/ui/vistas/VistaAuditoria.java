@@ -19,7 +19,6 @@ public final class VistaAuditoria extends VBox {
 
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    private final AuditoriaViewModel vm;
     private final Label error = etiqueta("", "sx-error");
     private final TableView<RegistroAuditoria> tabla = new TableView<>();
     private final Button actualizar = Componentes.botonSecundario("Actualizar");
@@ -28,7 +27,6 @@ public final class VistaAuditoria extends VBox {
      * @param vm view model wired to the services
      */
     public VistaAuditoria(final AuditoriaViewModel vm) {
-        this.vm = vm;
         setSpacing(10);
         setPadding(new Insets(8, 0, 8, 0));
 

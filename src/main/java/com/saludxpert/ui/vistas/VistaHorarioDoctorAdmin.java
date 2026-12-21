@@ -27,7 +27,6 @@ public final class VistaHorarioDoctorAdmin extends VBox {
 
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
-    private final HorarioDoctorAdminViewModel vm;
     private final Label error = etiqueta("", "sx-error");
     private final Label aviso = etiqueta("", "sx-aviso");
     private final ComboBox<Doctor> doctor = new ComboBox<>();
@@ -43,7 +42,6 @@ public final class VistaHorarioDoctorAdmin extends VBox {
      * @param vm view model wired to the services
      */
     public VistaHorarioDoctorAdmin(final HorarioDoctorAdminViewModel vm) {
-        this.vm = vm;
         setSpacing(10);
         setPadding(new Insets(8, 0, 8, 0));
 

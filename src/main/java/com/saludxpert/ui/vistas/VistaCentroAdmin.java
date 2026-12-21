@@ -5,7 +5,6 @@ import static com.saludxpert.ui.vistas.Componentes.etiqueta;
 import com.saludxpert.dominio.ConfiguracionCentro;
 import com.saludxpert.ui.Tareas;
 import com.saludxpert.ui.vm.ConfiguracionCentroViewModel;
-import com.saludxpert.ui.vm.Resultado;
 import java.util.function.Supplier;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
@@ -24,13 +23,11 @@ public final class VistaCentroAdmin extends VBox {
     private final Label error = etiqueta("", "sx-error");
     private final Label aviso = etiqueta("", "sx-aviso");
     private final VBox cuerpo = new VBox(10);
-    private final Supplier<ConfiguracionCentroViewModel> vm;
 
     /**
      * @param vm creates the view model (it reads the current configuration and schedule)
      */
     public VistaCentroAdmin(final Supplier<ConfiguracionCentroViewModel> vm) {
-        this.vm = vm;
         setSpacing(10);
         setPadding(new Insets(8, 0, 8, 0));
         getChildren().addAll(etiqueta("Centro y horario", "sx-titulo-formulario"),
