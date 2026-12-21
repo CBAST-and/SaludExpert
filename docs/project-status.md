@@ -20,7 +20,9 @@ Handoff document. Cutoff date: December 13, 2026. Read it before touching anythi
 Data layer, security, business rules and services: **finished and tested**. Interface
 (Stage 6): the shell and the screens of the four roles (patient, doctor, reception,
 administrator) are **written and compile, with view-model tests**; they have **not been
-visually verified or walked end to end against a database** yet.
+visually verified or walked end to end against a database** yet. Stage 9 features
+(consultation notes, rescheduling screens, reports, waiting list, PDF export) are
+written and covered by view-model tests; their database-backed tests have not run here.
 
 | Stage | Content | Status |
 |---|---|---|
@@ -33,7 +35,7 @@ visually verified or walked end to end against a database** yet.
 | 6 | Interface | **In progress** (first increment, see section 5) |
 | 7 | Quality: CI, SpotBugs/Checkstyle, coverage, dependency scanning, UI tests | **In progress**: static analysis, coverage, CI and dependency scanning done; TestFX deferred (`docs/backlog.md`) |
 | 8 | Packaging: `jlink` + `jpackage`, installer, versioning | **In progress**: app image with its own runtime done; MSI installer pending WiX |
-| 9 | New features (reminders, consultation notes, reports...) | Pending |
+| 9 | New features (reminders, consultation notes, reports...) | **In progress**: notes, rescheduling, reports, waiting list and PDF export done; reminders pending |
 
 ## 3. Architecture and modules
 
@@ -66,6 +68,9 @@ Available services (`com.saludxpert.servicios`):
 | `DirectorioServicio` | Specialties and active doctors (public data only) | everyone |
 | `PacienteServicio` | Search patients (minimum text, cap of 50, basic data) | reception |
 | `FichaPacienteServicio` | View a record: full (patient, or doctor with appointment) or basic (reception) | per role |
+| `ConsultaServicio` | Record consultation notes and read them | doctor (writes own), patient (reads own) |
+| `ListaEsperaServicio` | Waiting list: add and remove requests | reception |
+| `ReporteServicio` | Aggregate appointment counts per doctor and per day | admin |
 | `PerfilServicio` | Edit your own profile | patient, doctor, reception |
 | `EspecialidadServicio`, `PersonalServicio` | Manage specialties and staff | admin |
 | `AuditoriaServicio` | Write and query the audit trail | admin |
@@ -94,10 +99,10 @@ Design decisions not to undo without discussion:
 
 ## 4. What was finished and how it was checked
 
-- 348 tests written (196 need a database, 152 do not). The 152 non-database tests pass
-  with `mvn test`; the full run against MariaDB has not been repeated (the last full run
-  was 295 tests, all before the interface, and passed). Every new screen added a
-  view-model test.
+- 379 tests written (212 need a database, 167 do not). The 167 non-database tests pass
+  with `mvn test`; the database-backed ones have not been run here (no database in this
+  environment) and run in CI against MySQL. The last full run against MariaDB was 295
+  tests, all before the interface, and passed. Every new screen added a view-model test.
 - Besides passing, the tests were shown to **detect errors**: about 60 deliberate bugs were
   introduced (permissions, account lockout, schedules, appointment rules, hashes,
   transactions, searches) and each made at least one test fail.
@@ -180,12 +185,12 @@ changes: step 1 now says "Paso 1 de 2" and `CapturaDePantallas` added the
 **Stage 6, remaining work:**
 4. ~~Patient registration~~ **Done**; the "Regístrate" link in `VistaLogin` is active.
 5. ~~First-run wizard step 2 (configure the center)~~ **Done in code**.
-6. ~~Patient screens~~ **Done in code**: book, my appointments (cancel), my profile.
-   Rescheduling from the screen is still missing (the service supports it).
-7. ~~Doctor screens~~ **Done in code**: daily agenda, start/finish care, cancel with
-   reason, patient record, my phone.
-8. ~~Reception screens~~ **Done in code**: appointments of the day (cancel), find patient
-   (basic record), book for a patient. Reception-side rescheduling is still missing.
+6. ~~Patient screens~~ **Done in code**: book, my appointments (cancel, reschedule), my
+   profile, my consultations.
+7. ~~Doctor screens~~ **Done in code**: daily agenda, start/finish care, consultation
+   notes, cancel with reason, patient record, my phone.
+8. ~~Reception screens~~ **Done in code**: appointments of the day (cancel, reschedule),
+   find patient (basic record), book for a patient, waiting list.
 9. ~~Administrator screens~~ **Done in code**: center configuration, schedule and closed
    days, per-doctor schedule, staff (list/deactivate/reactivate/reset/create),
    specialties, audit.
@@ -209,8 +214,8 @@ mvn javafx:run
 # Create or update the tables without opening the interface
 mvn compile exec:java@migrate
 
-# Tests without a database (152): domain, security, configuration, screen logic.
-# The 196 that use a database skip themselves when the variables are not set.
+# Tests without a database (167): domain, security, configuration, screen logic.
+# The 212 that use a database skip themselves when the variables are not set.
 mvn test
 
 # One class or one method
@@ -221,7 +226,7 @@ mvn test -Dtest=CitaServicioTest#unPacienteAgendaYLaFranjaDejaDeEstarDisponible
 # Needs a full JDK with jmods; target/dist is not a git artifact.
 mvn -Pjpackage clean package jpackage:jpackage
 
-# ALL tests (348). Requires an empty database whose name ENDS IN _test (the test drops its tables)
+# ALL tests (379). Requires an empty database whose name ENDS IN _test (the test drops its tables)
 mysql -u root -p < database/dev/recrear_bases.sql      # first, change the password inside the script
 $env:SALUDXPERT_TEST_DB_URL = "jdbc:mysql://localhost:3306/saludxpert_test"
 $env:SALUDXPERT_TEST_DB_USER = "saludxpert"
@@ -256,6 +261,10 @@ section 8 for what that does not cover.
 - **Packaging:** the app image builds and starts on this machine (`SaludXpert.exe`
   reached the database error screen with a fake URL), but the MSI installer was not
   built (WiX is not installed) and the image has not been tried on another computer.
+- **Stage 9 features:** consultation notes, waiting-list management and reports are
+  covered by view-model tests and by database-backed service tests that have not run
+  here. The PDF export is verified by reading the generated PDF back in a test; the
+  agenda screens' export buttons have not been clicked.
 - **Incomplete local copy (detected December 13, 2026): RESOLVED.** The Stage 5b services
   (`DirectorioServicio`, `PacienteServicio`, `PerfilServicio`, `EspecialidadServicio`,
   `PersonalServicio`) and their tests are now present in `src/`.

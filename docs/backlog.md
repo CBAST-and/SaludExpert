@@ -44,11 +44,12 @@ decided when needed:
 Ideas for later, from highest to lowest perceived value:
 
 - Appointment reminders by email or SMS (the v1 README promised them; they never existed).
-- Consultation notes and prescription/instructions, visible to the patient.
+- [x] Consultation notes and prescription/instructions, visible to the patient.
 - Appointments of different lengths per specialty or doctor.
-- Waiting list when a slot is freed.
-- Administrator reports (occupancy per doctor, cancellations, appointments per day).
-- Exporting the agenda to PDF or printing.
+- [x] Waiting list (`lista_espera`): reception adds and removes entries. Automatic
+      notification when a slot is freed is still missing.
+- [x] Administrator reports (appointments per doctor and per day, from the Reportes screen).
+- [x] Exporting the agenda to PDF (from the doctor and reception agenda screens).
 - Payments and insurance (v1 documentation mentioned them; nothing is implemented).
 - The v1 README's "slot overselling": decide whether to drop it; it makes no sense
   without variable duration.
@@ -69,8 +70,7 @@ Ideas for later, from highest to lowest perceived value:
   and an end-to-end walk against a real database.
 - Bundle the Roboto font; decide how SVG icons are displayed (not native in JavaFX).
 - Accessibility: contrast, text size, keyboard navigation.
-- Remaining screen actions: rescheduling from the patient and reception screens (the
-  service already supports it).
+- [x] Rescheduling from the patient and reception screens.
 
 ## Quality (Stage 7)
 

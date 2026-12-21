@@ -69,6 +69,9 @@ A single table, in `Autorizacion.java`. Least privilege applies:
 | See all appointments; book, reschedule and cancel others' | | | yes | |
 | Search patients and see their basic data | | | yes | no |
 | See the clinical record | own only | only patients with a non-cancelled appointment | no | no |
+| Record consultation notes while attending; read own notes | reads own | writes and reads own | no | no |
+| Manage the waiting list (add and remove) | | | yes | |
+| View appointment reports (counts only, no patient data) | | | | yes |
 | Configure the center, schedule, closed days and each doctor's schedule | | | | yes |
 | Manage doctors, receptionists, specialties and accounts | | | | yes |
 | View the audit trail | | | | yes |
@@ -89,11 +92,12 @@ appointment gets the same error; so does a doctor with no appointment with the p
 
 Recorded: logins (successful and failed), password changes, account creation and
 deactivation, creation of the first administrator, **every clinical record read by a
-doctor**, every appointment booked, cancelled or rescheduled, changes to center
-configuration, schedule, closed days, specialties and staff data, and profile edits
-(the fact of a change is recorded, never the values). It is an append-only log. Details
-never include passwords or health data. Clinical reads are audited in mandatory mode:
-if the audit write fails, the data is not delivered.
+doctor**, every appointment booked, cancelled or rescheduled, every consultation note
+written, waiting-list additions and removals, changes to center configuration,
+schedule, closed days, specialties and staff data, and profile edits (the fact of a
+change is recorded, never the values). It is an append-only log. Details never include
+passwords or health data. Clinical reads are audited in mandatory mode: if the audit
+write fails, the data is not delivered.
 
 ## First administrator
 
@@ -120,6 +124,9 @@ the software works.
 - **The audit trail can be altered by anyone with database access.** A tamper-proof log
   would require hash chaining or shipping entries elsewhere. Retention and rotation are
   also undefined.
+- **Exported PDF agendas contain patient names.** The doctor and reception can export
+  them and the file goes wherever the user chooses; there is no protection or automatic
+  deletion. Decide a policy before real data is used.
 
 **Hardening improvements**
 - **Audit patient searches.** They are not recorded today (only basic data, minimum text

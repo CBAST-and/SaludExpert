@@ -43,6 +43,9 @@ It never touches SQL, `java.sql` or the repositories.
 | `DirectorioServicio` | Specialties and doctors to choose when booking | everyone |
 | `PacienteServicio` | Search patients | reception |
 | `FichaPacienteServicio` | View a patient record | patient (own), doctor (with appointment), reception (basic) |
+| `ConsultaServicio` | Record consultation notes; read them | doctor (writes own); patient (reads own) |
+| `ListaEsperaServicio` | Add and remove patients waiting for a slot | reception |
+| `ReporteServicio` | Aggregate appointment counts per doctor and per day | administrator |
 | `PerfilServicio` | Edit your own profile | patient, doctor, reception |
 | `EspecialidadServicio` | Create, edit and delete specialties | administrator |
 | `PersonalServicio` | List, search and edit staff | administrator |

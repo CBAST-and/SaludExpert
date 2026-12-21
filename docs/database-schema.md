@@ -127,6 +127,34 @@ Indexes: `ix_citas_doctor_fecha (doctor_id, fecha)`,
 `ix_citas_paciente_fecha (paciente_id, fecha)`, `ix_citas_fecha (fecha)`,
 `ix_citas_estado_fecha (estado, fecha)`.
 
+### `consultas` - consultation notes (one per appointment)
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGINT UNSIGNED PK | |
+| `cita_id` | BIGINT UNSIGNED NOT NULL | UNIQUE `uq_consultas_cita`; FK -> `citas(id)` |
+| `notas` | TEXT NOT NULL | What the doctor found and did |
+| `indicaciones` | TEXT NULL | Prescription or instructions |
+| `creada_en` | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP | |
+| `actualizada_en` | DATETIME NULL | Set when the doctor corrects the text |
+
+The doctor writes it while the appointment is `EN_CURSO`; the patient reads it
+through their own appointments.
+
+### `lista_espera` - patients waiting for a slot
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGINT UNSIGNED PK | |
+| `paciente_id` | BIGINT UNSIGNED NOT NULL | UNIQUE `uq_lista_espera_paciente` (one active request); FK -> `pacientes(id)` |
+| `especialidad_id` | BIGINT UNSIGNED NOT NULL | FK -> `especialidades(id)` |
+| `doctor_id` | BIGINT UNSIGNED NULL | Preferred doctor; FK -> `doctores(id)` |
+| `nota` | VARCHAR(500) NULL | Short note for the staff |
+| `creada_en` | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP | Arrival order |
+
+Reception adds and removes the entries; a full "slot freed" notification is not
+implemented, reception sees the queue and books from it.
+
 ### `auditoria` - append-only audit trail
 
 | Column | Type | Notes |
@@ -193,6 +221,10 @@ erDiagram
     especialidades ||--o{ doctores : "has"
     pacientes ||--o{ citas : "books"
     doctores ||--o{ citas : "attends"
+    citas ||--o| consultas : "has notes"
+    pacientes ||--o{ lista_espera : "waits in"
+    especialidades ||--o{ lista_espera : "wanted for"
+    doctores ||--o{ lista_espera : "preferred in"
     doctores ||--o{ horario_doctor : "own schedule"
     usuarios ||--o{ auditoria : "performs"
 ```
