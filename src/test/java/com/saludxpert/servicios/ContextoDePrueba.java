@@ -8,6 +8,7 @@ import com.saludxpert.datos.Datos;
 import com.saludxpert.datos.DoctorRepositorio;
 import com.saludxpert.datos.EspecialidadRepositorio;
 import com.saludxpert.datos.HorarioDoctorRepositorio;
+import com.saludxpert.datos.ListaEsperaRepositorio;
 import com.saludxpert.datos.PacienteRepositorio;
 import com.saludxpert.datos.RecepcionistaRepositorio;
 import com.saludxpert.datos.UsuarioRepositorio;
@@ -42,6 +43,7 @@ final class ContextoDePrueba {
     final AuditoriaRepositorio auditoriaRepo;
     final CentroRepositorio centroRepo;
     final HorarioDoctorRepositorio horarioDoctorRepo;
+    final ListaEsperaRepositorio listaEsperaRepo;
 
     final AuditoriaServicio auditoria;
     final AutenticacionServicio autenticacion;
@@ -58,6 +60,7 @@ final class ContextoDePrueba {
     final EspecialidadServicio especialidadServicio;
     final PersonalServicio personal;
     final PerfilServicio perfil;
+    final ListaEsperaServicio listaEspera;
 
     private int contador;
 
@@ -73,6 +76,7 @@ final class ContextoDePrueba {
         auditoriaRepo = new AuditoriaRepositorio(jdbc);
         centroRepo = new CentroRepositorio(jdbc);
         horarioDoctorRepo = new HorarioDoctorRepositorio(jdbc);
+        listaEsperaRepo = new ListaEsperaRepositorio(jdbc);
         auditoria = new AuditoriaServicio(auditoriaRepo, reloj);
         autenticacion = new AutenticacionServicio(usuarios, pacientes, doctores, recepcionistas, passwords,
                 PoliticaBloqueo.POR_DEFECTO, auditoria, reloj);
@@ -90,6 +94,7 @@ final class ContextoDePrueba {
         especialidadServicio = new EspecialidadServicio(especialidades, doctores, auditoria);
         personal = new PersonalServicio(doctores, recepcionistas, especialidades, auditoria);
         perfil = new PerfilServicio(pacientes, doctores, recepcionistas, auditoria);
+        listaEspera = new ListaEsperaServicio(pacientes, doctores, listaEsperaRepo, auditoria);
     }
 
     /** Crea el primer administrador e inicia su sesión. */

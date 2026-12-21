@@ -9,8 +9,11 @@ import com.saludxpert.dominio.Consulta;
 import com.saludxpert.dominio.DiaCerrado;
 import com.saludxpert.dominio.Doctor;
 import com.saludxpert.dominio.Especialidad;
+import com.saludxpert.dominio.EsperaDetalle;
+import com.saludxpert.dominio.ListaEspera;
 import com.saludxpert.dominio.NuevaConsulta;
 import com.saludxpert.dominio.NuevaEspecialidad;
+import com.saludxpert.dominio.NuevaEspera;
 import com.saludxpert.dominio.NuevaRecepcionista;
 import com.saludxpert.dominio.NuevoDoctor;
 import com.saludxpert.dominio.Paciente;
@@ -33,6 +36,7 @@ import com.saludxpert.ui.vistas.VistaCitasDelDia;
 import com.saludxpert.ui.vistas.VistaDiasCerrados;
 import com.saludxpert.ui.vistas.VistaEspecialidades;
 import com.saludxpert.ui.vistas.VistaHorarioDoctorAdmin;
+import com.saludxpert.ui.vistas.VistaListaEspera;
 import com.saludxpert.ui.vistas.VistaMiPerfil;
 import com.saludxpert.ui.vistas.VistaMisCitas;
 import com.saludxpert.ui.vistas.VistaMisConsultas;
@@ -49,6 +53,7 @@ import com.saludxpert.ui.vm.ConfiguracionCentroViewModel;
 import com.saludxpert.ui.vm.DiasCerradosViewModel;
 import com.saludxpert.ui.vm.EspecialidadesViewModel;
 import com.saludxpert.ui.vm.HorarioDoctorAdminViewModel;
+import com.saludxpert.ui.vm.ListaEsperaViewModel;
 import com.saludxpert.ui.vm.MiPerfilViewModel;
 import com.saludxpert.ui.vm.MisCitasViewModel;
 import com.saludxpert.ui.vm.MisConsultasViewModel;
@@ -82,7 +87,8 @@ final class Pantallas {
                     misConsultas(sesion, servicios), miPerfil(sesion, servicios));
             case DOCTOR -> List.of(agendaDoctor(sesion, servicios), miTelefono(sesion, servicios));
             case RECEPCIONISTA -> List.of(citasDelDia(sesion, servicios), buscarPaciente(sesion, servicios),
-                    agendarParaPaciente(sesion, servicios), miTelefono(sesion, servicios));
+                    agendarParaPaciente(sesion, servicios), listaEspera(sesion, servicios),
+                    miTelefono(sesion, servicios));
             case ADMIN -> List.of(centro(sesion, servicios), diasCerrados(sesion, servicios),
                     horarioDoctor(sesion, servicios), personal(sesion, servicios),
                     auditoria(sesion, servicios), reportes(sesion, servicios), especialidades(sesion, servicios));
@@ -310,6 +316,38 @@ final class Pantallas {
                     public Cita reprogramar(final Sesion s, final long citaId, final LocalDate nuevaFecha,
                             final LocalTime nuevaHora) {
                         return servicios.citas.reprogramar(s, citaId, nuevaFecha, nuevaHora);
+                    }
+                })));
+    }
+
+    private static Seccion listaEspera(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Lista de espera", () -> new VistaListaEspera(new ListaEsperaViewModel(sesion,
+                (s, texto) -> servicios.pacientes.buscar(s, texto),
+                new ListaEsperaViewModel.Directorio() {
+                    @Override
+                    public List<Especialidad> especialidades(final Sesion s) {
+                        return servicios.directorio.especialidades(s);
+                    }
+
+                    @Override
+                    public List<DoctorPublico> doctoresDeEspecialidad(final Sesion s, final long especialidadId) {
+                        return servicios.directorio.doctoresDeEspecialidad(s, especialidadId);
+                    }
+                },
+                new ListaEsperaViewModel.Espera() {
+                    @Override
+                    public ListaEspera agregar(final Sesion s, final NuevaEspera datos) {
+                        return servicios.listaEspera.agregar(s, datos);
+                    }
+
+                    @Override
+                    public List<EsperaDetalle> listar(final Sesion s) {
+                        return servicios.listaEspera.listar(s);
+                    }
+
+                    @Override
+                    public void quitar(final Sesion s, final long id) {
+                        servicios.listaEspera.quitar(s, id);
                     }
                 })));
     }

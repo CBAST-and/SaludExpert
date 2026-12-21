@@ -11,8 +11,11 @@ import com.saludxpert.dominio.Cita;
 import com.saludxpert.dominio.CitaDetalle;
 import com.saludxpert.dominio.Correo;
 import com.saludxpert.dominio.Especialidad;
+import com.saludxpert.dominio.EsperaDetalle;
 import com.saludxpert.dominio.EstadoCita;
 import com.saludxpert.dominio.Genero;
+import com.saludxpert.dominio.ListaEspera;
+import com.saludxpert.dominio.NuevaEspera;
 import com.saludxpert.dominio.Rol;
 import com.saludxpert.dominio.Telefono;
 import com.saludxpert.dominio.ValidacionException;
@@ -23,6 +26,7 @@ import com.saludxpert.servicios.FichaPaciente;
 import com.saludxpert.ui.vm.AgendarParaPacienteViewModel;
 import com.saludxpert.ui.vm.BuscarPacienteViewModel;
 import com.saludxpert.ui.vm.CitasDelDiaViewModel;
+import com.saludxpert.ui.vm.ListaEsperaViewModel;
 import com.saludxpert.ui.vm.Resultado;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -286,5 +290,118 @@ class RecepcionViewModelsTest {
                         return new Cita(5, pacienteId, doctorId, fecha, hora, motivo, EstadoCita.PENDIENTE, null, AHORA);
                     }
                 });
+    }
+
+    // -------------------------------------------------------------------- lista de espera
+
+    @Test
+    void listaEsperaBuscaAgregaYQuita() {
+        final List<String> llamadas = new ArrayList<>();
+        final List<EsperaDetalle> actuales = new ArrayList<>();
+        final ListaEsperaViewModel vm = new ListaEsperaViewModel(sesion(),
+                (s, texto) -> {
+                    llamadas.add("buscar:" + texto);
+                    return List.of(ANA);
+                },
+                new ListaEsperaViewModel.Directorio() {
+                    @Override
+                    public List<Especialidad> especialidades(final Sesion s) {
+                        return List.of(CARDIO);
+                    }
+
+                    @Override
+                    public List<DoctorPublico> doctoresDeEspecialidad(final Sesion s, final long especialidadId) {
+                        llamadas.add("doctores:" + especialidadId);
+                        return List.of(LUIS);
+                    }
+                },
+                new ListaEsperaViewModel.Espera() {
+                    @Override
+                    public ListaEspera agregar(final Sesion s, final NuevaEspera datos) {
+                        llamadas.add("agregar:" + datos.pacienteId() + ":" + datos.especialidadId() + ":"
+                                + datos.doctorId() + ":" + datos.nota());
+                        final ListaEspera entrada = new ListaEspera(1, datos.pacienteId(), datos.especialidadId(),
+                                datos.doctorId(), datos.nota(), AHORA);
+                        actuales.add(new EsperaDetalle(entrada, "Ana Pérez", "Cardiología", "Luis Gómez"));
+                        return entrada;
+                    }
+
+                    @Override
+                    public List<EsperaDetalle> listar(final Sesion s) {
+                        return List.copyOf(actuales);
+                    }
+
+                    @Override
+                    public void quitar(final Sesion s, final long id) {
+                        llamadas.add("quitar:" + id);
+                        actuales.clear();
+                    }
+                });
+
+        vm.textoPaciente().set(" ana ");
+        assertInstanceOf(Resultado.Exito.class, vm.buscarPaciente());
+        assertEquals(List.of(ANA), vm.resultados());
+        vm.paciente().set(ANA);
+        assertEquals("Selecciona una especialidad.", mensaje(vm.agregar()));
+        vm.especialidad().set(CARDIO);
+        assertInstanceOf(Resultado.Exito.class, vm.cargarDoctores());
+        assertEquals(List.of(LUIS), vm.doctores());
+        vm.doctor().set(LUIS);
+        vm.nota().set("  Prefiere mañanas ");
+        assertEquals("Paciente agregado a la lista de espera.",
+                assertInstanceOf(Resultado.Exito.class, vm.agregar()).valor());
+        assertNull(vm.paciente().get());
+        assertEquals("", vm.nota().get());
+
+        assertInstanceOf(Resultado.Exito.class, vm.cargarLista());
+        assertEquals(1, vm.lista().size());
+        assertEquals("Entrada quitada de la lista.",
+                assertInstanceOf(Resultado.Exito.class, vm.quitar(vm.lista().get(0))).valor());
+        assertEquals(List.of("buscar: ana ", "doctores:1", "agregar:7:1:10:Prefiere mañanas", "quitar:1"), llamadas);
+    }
+
+    @Test
+    void listaEsperaTraduceErrores() {
+        final ListaEsperaViewModel bd = new ListaEsperaViewModel(sesion(),
+                (s, texto) -> {
+                    throw new DbException("SELECT falló", null);
+                },
+                new ListaEsperaViewModel.Directorio() {
+                    @Override
+                    public List<Especialidad> especialidades(final Sesion s) {
+                        throw new DbException("SELECT falló", null);
+                    }
+
+                    @Override
+                    public List<DoctorPublico> doctoresDeEspecialidad(final Sesion s, final long especialidadId) {
+                        return List.of();
+                    }
+                },
+                new ListaEsperaViewModel.Espera() {
+                    @Override
+                    public ListaEspera agregar(final Sesion s, final NuevaEspera datos) {
+                        throw new ValidacionException("Ese paciente ya está en la lista de espera.");
+                    }
+
+                    @Override
+                    public List<EsperaDetalle> listar(final Sesion s) {
+                        throw new DbException("SELECT falló", null);
+                    }
+
+                    @Override
+                    public void quitar(final Sesion s, final long id) {
+                        throw new IllegalStateException("detalle interno");
+                    }
+                });
+
+        assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(bd.buscarPaciente()));
+        assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(bd.cargarEspecialidades()));
+        bd.paciente().set(ANA);
+        bd.especialidad().set(CARDIO);
+        assertEquals("Ese paciente ya está en la lista de espera.", mensaje(bd.agregar()));
+        assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(bd.cargarLista()));
+        final EsperaDetalle entrada = new EsperaDetalle(
+                new ListaEspera(1, 7, 1, null, null, AHORA), "Ana Pérez", "Cardiología", null);
+        assertEquals("Ocurrió un error inesperado. Intenta de nuevo.", mensaje(bd.quitar(entrada)));
     }
 }

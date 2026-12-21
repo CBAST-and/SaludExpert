@@ -43,6 +43,8 @@ public final class Autorizacion {
                 Permiso.REPROGRAMAR_CUALQUIER_CITA,
                 Permiso.BUSCAR_PACIENTES,
                 Permiso.VER_FICHA_BASICA_PACIENTES,
+                Permiso.VER_LISTA_ESPERA,
+                Permiso.GESTIONAR_LISTA_ESPERA,
                 Permiso.EDITAR_PERFIL_PROPIO,
                 Permiso.CAMBIAR_PROPIA_PASSWORD));
         MATRIZ.put(Rol.ADMIN, EnumSet.of(

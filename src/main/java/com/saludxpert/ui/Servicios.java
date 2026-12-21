@@ -7,6 +7,7 @@ import com.saludxpert.datos.ConsultaRepositorio;
 import com.saludxpert.datos.DoctorRepositorio;
 import com.saludxpert.datos.EspecialidadRepositorio;
 import com.saludxpert.datos.HorarioDoctorRepositorio;
+import com.saludxpert.datos.ListaEsperaRepositorio;
 import com.saludxpert.datos.PacienteRepositorio;
 import com.saludxpert.datos.RecepcionistaRepositorio;
 import com.saludxpert.datos.UsuarioRepositorio;
@@ -23,6 +24,7 @@ import com.saludxpert.servicios.DirectorioServicio;
 import com.saludxpert.servicios.EspecialidadServicio;
 import com.saludxpert.servicios.FichaPacienteServicio;
 import com.saludxpert.servicios.HorarioServicio;
+import com.saludxpert.servicios.ListaEsperaServicio;
 import com.saludxpert.servicios.PacienteServicio;
 import com.saludxpert.servicios.PerfilServicio;
 import com.saludxpert.servicios.PersonalServicio;
@@ -54,6 +56,7 @@ public final class Servicios implements AutoCloseable {
     public final ConsultaServicio consultas;
     public final DirectorioServicio directorio;
     public final PacienteServicio pacientes;
+    public final ListaEsperaServicio listaEspera;
     public final FichaPacienteServicio fichas;
     public final PerfilServicio perfil;
     public final EspecialidadServicio especialidades;
@@ -78,6 +81,7 @@ public final class Servicios implements AutoCloseable {
         final ConsultaRepositorio consultasRepo = new ConsultaRepositorio(jdbc);
         final CentroRepositorio centro = new CentroRepositorio(jdbc);
         final HorarioDoctorRepositorio horarioDoctor = new HorarioDoctorRepositorio(jdbc);
+        final ListaEsperaRepositorio listaEsperaRepo = new ListaEsperaRepositorio(jdbc);
 
         auditoria = new AuditoriaServicio(new AuditoriaRepositorio(jdbc), reloj);
         autenticacion = new AutenticacionServicio(usuarios, pacientesRepo, doctores, recepcionistas, passwords,
@@ -91,6 +95,7 @@ public final class Servicios implements AutoCloseable {
         consultas = new ConsultaServicio(citasRepo, consultasRepo, auditoria);
         directorio = new DirectorioServicio(especialidadesRepo, doctores);
         pacientes = new PacienteServicio(pacientesRepo);
+        listaEspera = new ListaEsperaServicio(pacientesRepo, doctores, listaEsperaRepo, auditoria);
         fichas = new FichaPacienteServicio(pacientesRepo, citasRepo, auditoria);
         perfil = new PerfilServicio(pacientesRepo, doctores, recepcionistas, auditoria);
         especialidades = new EspecialidadServicio(especialidadesRepo, doctores, auditoria);

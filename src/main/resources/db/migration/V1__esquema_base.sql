@@ -159,6 +159,22 @@ CREATE TABLE consultas (
     CONSTRAINT fk_consultas_cita FOREIGN KEY (cita_id) REFERENCES citas (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- Patients waiting for a slot. Reception adds them and removes them when they
+-- are booked or no longer need it. One active request per patient.
+CREATE TABLE lista_espera (
+    id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    paciente_id     BIGINT UNSIGNED NOT NULL,
+    especialidad_id BIGINT UNSIGNED NOT NULL,
+    doctor_id       BIGINT UNSIGNED NULL,
+    nota            VARCHAR(500)    NULL,
+    creada_en       DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_lista_espera_paciente UNIQUE (paciente_id),
+    CONSTRAINT fk_lista_espera_paciente FOREIGN KEY (paciente_id) REFERENCES pacientes (id),
+    CONSTRAINT fk_lista_espera_especialidad FOREIGN KEY (especialidad_id) REFERENCES especialidades (id),
+    CONSTRAINT fk_lista_espera_doctor FOREIGN KEY (doctor_id) REFERENCES doctores (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 -- Record of who did what (append-only).
 CREATE TABLE auditoria (
     id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

@@ -107,4 +107,11 @@ class NuevosRegistrosTest {
         assertEquals("Dolor de cabeza", consulta.notas());
         assertNull(consulta.indicaciones());
     }
+
+    @Test
+    void esperaRecortaLaNotaYLaHaceOpcional() {
+        assertThrows(ValidacionException.class, () -> new NuevaEspera(1, 1, null, "n".repeat(501)));
+        assertEquals("Llamar después de las 5", new NuevaEspera(1, 1, null, "  Llamar después de las 5  ").nota());
+        assertNull(new NuevaEspera(1, 1, null, "   ").nota());
+    }
 }
