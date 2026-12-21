@@ -6,10 +6,14 @@ import com.saludxpert.dominio.CitaDetalle;
 import com.saludxpert.dominio.Consulta;
 import com.saludxpert.dominio.EstadoCita;
 import com.saludxpert.servicios.FichaPaciente;
+import com.saludxpert.ui.AgendaPdf;
 import com.saludxpert.ui.vm.AgendaDoctorViewModel;
 import com.saludxpert.ui.vm.Resultado;
+import java.io.File;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -31,6 +35,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 
 /** Doctor agenda: appointments of a day with attention actions, the consultation and the patient record. */
 public final class VistaAgendaDoctor extends VBox {
@@ -42,6 +47,7 @@ public final class VistaAgendaDoctor extends VBox {
     private final Label error = etiqueta("", "sx-error");
     private final Label aviso = etiqueta("", "sx-aviso");
     private final DatePicker fecha = new DatePicker();
+    private final Button exportar = Componentes.botonSecundario("Exportar a PDF");
     private final TableView<CitaDetalle> tabla = new TableView<>();
     private final TextField motivo = new TextField();
     private final Button iniciar = Componentes.botonSecundario("Iniciar atención");
@@ -61,6 +67,7 @@ public final class VistaAgendaDoctor extends VBox {
         fecha.valueProperty().bindBidirectional(vm.fecha());
         fecha.setMaxWidth(220);
         fecha.getStyleClass().add("sx-selector");
+        exportar.setOnAction(e -> exportar());
 
         tabla.setItems(vm.citas());
         tabla.setPlaceholder(etiqueta("No hay citas ese día.", "sx-ayuda"));
@@ -89,7 +96,7 @@ public final class VistaAgendaDoctor extends VBox {
         getChildren().addAll(
                 etiqueta("Agenda del día", "sx-titulo-formulario"),
                 etiqueta("Elige el día y actúa sobre cada cita.", "sx-subtitulo"),
-                fecha,
+                new HBox(10, fecha, exportar),
                 tabla,
                 atencion,
                 filaCancelar,
@@ -132,6 +139,28 @@ public final class VistaAgendaDoctor extends VBox {
 
     private void recargar(final String mensaje) {
         ejecutar(vm::cargar, lista -> aviso.setText(mensaje));
+    }
+
+    private void exportar() {
+        if (vm.fecha().get() == null) {
+            error.setText("Selecciona una fecha.");
+            return;
+        }
+        final FileChooser selector = new FileChooser();
+        selector.setTitle("Exportar la agenda");
+        selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF", "*.pdf"));
+        selector.setInitialFileName("agenda-" + vm.fecha().get() + ".pdf");
+        final File archivo = selector.showSaveDialog(getScene().getWindow());
+        if (archivo == null) {
+            return;
+        }
+        try {
+            AgendaPdf.escribir(archivo.toPath(), vm.fecha().get(), "Agenda del doctor", List.copyOf(tabla.getItems()));
+            error.setText("");
+            aviso.setText("Agenda exportada a " + archivo.getName() + ".");
+        } catch (IOException e) {
+            error.setText("No se pudo escribir el archivo. Prueba con otra carpeta.");
+        }
     }
 
     private void abrirConsulta(final CitaDetalle cita) {

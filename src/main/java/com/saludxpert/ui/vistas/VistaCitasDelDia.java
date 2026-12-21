@@ -3,10 +3,14 @@ package com.saludxpert.ui.vistas;
 import static com.saludxpert.ui.vistas.Componentes.etiqueta;
 
 import com.saludxpert.dominio.CitaDetalle;
+import com.saludxpert.ui.AgendaPdf;
 import com.saludxpert.ui.vm.CitasDelDiaViewModel;
+import java.io.File;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 import javafx.beans.property.SimpleStringProperty;
@@ -24,6 +28,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 
 /** Reception's "appointments of the day" section: list a day, cancel with a reason or move one. */
@@ -36,6 +41,7 @@ public final class VistaCitasDelDia extends VBox {
     private final Label error = etiqueta("", "sx-error");
     private final Label aviso = etiqueta("", "sx-aviso");
     private final DatePicker fecha = new DatePicker();
+    private final Button exportar = Componentes.botonSecundario("Exportar a PDF");
     private final TableView<CitaDetalle> tabla = new TableView<>();
     private final TextField motivo = new TextField();
     private final Button cancelar = Componentes.botonSecundario("Cancelar la cita seleccionada");
@@ -54,6 +60,7 @@ public final class VistaCitasDelDia extends VBox {
         fecha.valueProperty().bindBidirectional(vm.fecha());
         fecha.setMaxWidth(220);
         fecha.getStyleClass().add("sx-selector");
+        exportar.setOnAction(e -> exportar());
 
         tabla.setItems(vm.citas());
         tabla.setPlaceholder(etiqueta("No hay citas ese día.", "sx-ayuda"));
@@ -92,7 +99,7 @@ public final class VistaCitasDelDia extends VBox {
         getChildren().addAll(
                 etiqueta("Citas del día", "sx-titulo-formulario"),
                 etiqueta("Elige el día para ver todas las citas del centro.", "sx-subtitulo"),
-                fecha,
+                new HBox(10, fecha, exportar),
                 tabla,
                 filaCancelar,
                 filaMover,
@@ -139,6 +146,28 @@ public final class VistaCitasDelDia extends VBox {
                 aviso.setText(mensaje);
             }
         }, error::setText);
+    }
+
+    private void exportar() {
+        if (vm.fecha().get() == null) {
+            error.setText("Selecciona una fecha.");
+            return;
+        }
+        final FileChooser selector = new FileChooser();
+        selector.setTitle("Exportar las citas del día");
+        selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF", "*.pdf"));
+        selector.setInitialFileName("citas-" + vm.fecha().get() + ".pdf");
+        final File archivo = selector.showSaveDialog(getScene().getWindow());
+        if (archivo == null) {
+            return;
+        }
+        try {
+            AgendaPdf.escribir(archivo.toPath(), vm.fecha().get(), "Citas del día", List.copyOf(tabla.getItems()));
+            error.setText("");
+            aviso.setText("Citas exportadas a " + archivo.getName() + ".");
+        } catch (IOException e) {
+            error.setText("No se pudo escribir el archivo. Prueba con otra carpeta.");
+        }
     }
 
     private void confirmarYCancelar() {
