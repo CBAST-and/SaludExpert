@@ -3,6 +3,7 @@ package com.saludxpert.ui;
 import com.saludxpert.dominio.CambiosPerfilPaciente;
 import com.saludxpert.dominio.Cita;
 import com.saludxpert.dominio.CitaDetalle;
+import com.saludxpert.dominio.DiaCerrado;
 import com.saludxpert.dominio.Especialidad;
 import com.saludxpert.dominio.NuevaEspecialidad;
 import com.saludxpert.dominio.Paciente;
@@ -16,7 +17,9 @@ import com.saludxpert.ui.vistas.VistaAgendarCita;
 import com.saludxpert.ui.vistas.VistaAgendarParaPaciente;
 import com.saludxpert.ui.vistas.VistaAuditoria;
 import com.saludxpert.ui.vistas.VistaBuscarPaciente;
+import com.saludxpert.ui.vistas.VistaCentroAdmin;
 import com.saludxpert.ui.vistas.VistaCitasDelDia;
+import com.saludxpert.ui.vistas.VistaDiasCerrados;
 import com.saludxpert.ui.vistas.VistaEspecialidades;
 import com.saludxpert.ui.vistas.VistaMiPerfil;
 import com.saludxpert.ui.vistas.VistaMisCitas;
@@ -26,6 +29,8 @@ import com.saludxpert.ui.vm.AgendarParaPacienteViewModel;
 import com.saludxpert.ui.vm.AuditoriaViewModel;
 import com.saludxpert.ui.vm.BuscarPacienteViewModel;
 import com.saludxpert.ui.vm.CitasDelDiaViewModel;
+import com.saludxpert.ui.vm.ConfiguracionCentroViewModel;
+import com.saludxpert.ui.vm.DiasCerradosViewModel;
 import com.saludxpert.ui.vm.EspecialidadesViewModel;
 import com.saludxpert.ui.vm.MiPerfilViewModel;
 import com.saludxpert.ui.vm.MisCitasViewModel;
@@ -55,8 +60,40 @@ final class Pantallas {
             case DOCTOR -> List.of(agendaDoctor(sesion, servicios));
             case RECEPCIONISTA -> List.of(citasDelDia(sesion, servicios), buscarPaciente(sesion, servicios),
                     agendarParaPaciente(sesion, servicios));
-            case ADMIN -> List.of(auditoria(sesion, servicios), especialidades(sesion, servicios));
+            case ADMIN -> List.of(centro(sesion, servicios), diasCerrados(sesion, servicios),
+                    auditoria(sesion, servicios), especialidades(sesion, servicios));
         };
+    }
+
+    private static Seccion diasCerrados(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Días cerrados", () -> new VistaDiasCerrados(new DiasCerradosViewModel(sesion,
+                new DiasCerradosViewModel.DiasCerrados() {
+                    @Override
+                    public List<DiaCerrado> listar(final Sesion s, final LocalDate desde, final LocalDate hasta) {
+                        return servicios.horarios.diasCerrados(s, desde, hasta);
+                    }
+
+                    @Override
+                    public int cerrar(final Sesion s, final LocalDate fecha, final String motivo) {
+                        return servicios.horarios.cerrarDia(s, fecha, motivo);
+                    }
+
+                    @Override
+                    public void reabrir(final Sesion s, final LocalDate fecha) {
+                        servicios.horarios.reabrirDia(s, fecha);
+                    }
+                })));
+    }
+
+    private static Seccion centro(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Centro y horario", () -> new VistaCentroAdmin(() -> new ConfiguracionCentroViewModel(
+                servicios.horarios.configuracion(sesion), servicios.horarios.horarioCentro(sesion),
+                (configuracion, horario) -> {
+                    // Two calls, not one transaction: if the second fails, the schedule is
+                    // already saved and retrying is safe.
+                    servicios.horarios.establecerHorarioCentro(sesion, horario);
+                    servicios.horarios.actualizarConfiguracion(sesion, configuracion);
+                })));
     }
 
     private static Seccion agendaDoctor(final Sesion sesion, final Servicios servicios) {

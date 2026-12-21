@@ -3,10 +3,12 @@ package com.saludxpert.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.saludxpert.db.DbException;
 import com.saludxpert.dominio.AccionAuditoria;
 import com.saludxpert.dominio.Correo;
+import com.saludxpert.dominio.DiaCerrado;
 import com.saludxpert.dominio.Especialidad;
 import com.saludxpert.dominio.NuevaEspecialidad;
 import com.saludxpert.dominio.RegistroAuditoria;
@@ -14,8 +16,10 @@ import com.saludxpert.dominio.Rol;
 import com.saludxpert.dominio.ValidacionException;
 import com.saludxpert.seguridad.Sesion;
 import com.saludxpert.ui.vm.AuditoriaViewModel;
+import com.saludxpert.ui.vm.DiasCerradosViewModel;
 import com.saludxpert.ui.vm.EspecialidadesViewModel;
 import com.saludxpert.ui.vm.Resultado;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -136,5 +140,79 @@ class AdminViewModelsTest {
         vm.seleccionada().set(new Especialidad(1, "X", null));
         assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(vm.guardar()));
         assertEquals("No se puede eliminar la especialidad: la tienen 2 doctores.", mensaje(vm.eliminar()));
+    }
+
+    // ------------------------------------------------------------------------ días cerrados
+
+    @Test
+    void diasCerradosListaPorRangoCierraAvisandoDeCitasYReabre() {
+        final List<String> llamadas = new ArrayList<>();
+        final DiasCerradosViewModel vm = new DiasCerradosViewModel(sesion(), new DiasCerradosViewModel.DiasCerrados() {
+            @Override
+            public List<DiaCerrado> listar(final Sesion s, final LocalDate desde, final LocalDate hasta) {
+                llamadas.add("listar:" + desde + ":" + hasta);
+                return List.of(new DiaCerrado(LocalDate.of(2027, 1, 15), "Feriado"));
+            }
+
+            @Override
+            public int cerrar(final Sesion s, final LocalDate fecha, final String motivo) {
+                llamadas.add("cerrar:" + fecha + ":" + motivo);
+                return 2;
+            }
+
+            @Override
+            public void reabrir(final Sesion s, final LocalDate fecha) {
+                llamadas.add("reabrir:" + fecha);
+            }
+        });
+
+        assertEquals("Selecciona el rango de fechas.", mensaje(vm.cargar()));
+        vm.desde().set(LocalDate.of(2027, 1, 1));
+        vm.hasta().set(LocalDate.of(2026, 12, 31));
+        assertEquals("La fecha final no puede ser anterior a la inicial.", mensaje(vm.cargar()));
+        vm.hasta().set(LocalDate.of(2027, 3, 31));
+        assertInstanceOf(Resultado.Exito.class, vm.cargar());
+        assertEquals(1, vm.lista().size());
+
+        assertEquals("Selecciona el día que quieres cerrar.", mensaje(vm.cerrar()));
+        vm.fechaNueva().set(LocalDate.of(2027, 1, 20));
+        vm.motivo().set("Mantenimiento");
+        final String aviso = (String) assertInstanceOf(Resultado.Exito.class, vm.cerrar()).valor();
+        assertTrue(aviso.contains("2 citas activas"));
+        assertNull(vm.fechaNueva().get());
+        assertEquals("", vm.motivo().get());
+
+        assertEquals("Selecciona el día que quieres reabrir.", mensaje(vm.reabrir()));
+        vm.seleccionado().set(vm.lista().get(0));
+        assertEquals("Día reabierto.", assertInstanceOf(Resultado.Exito.class, vm.reabrir()).valor());
+        assertEquals(List.of("listar:2027-01-01:2027-03-31", "cerrar:2027-01-20:Mantenimiento", "reabrir:2027-01-15"),
+                llamadas);
+    }
+
+    @Test
+    void diasCerradosMuestraLosMensajesDelServicio() {
+        final DiasCerradosViewModel vm = new DiasCerradosViewModel(sesion(), new DiasCerradosViewModel.DiasCerrados() {
+            @Override
+            public List<DiaCerrado> listar(final Sesion s, final LocalDate desde, final LocalDate hasta) {
+                throw new DbException("SELECT falló", null);
+            }
+
+            @Override
+            public int cerrar(final Sesion s, final LocalDate fecha, final String motivo) {
+                throw new ValidacionException("No se puede cerrar una fecha pasada.");
+            }
+
+            @Override
+            public void reabrir(final Sesion s, final LocalDate fecha) {
+                throw new ValidacionException("Ese día no estaba cerrado.");
+            }
+        });
+        vm.desde().set(LocalDate.of(2027, 1, 1));
+        vm.hasta().set(LocalDate.of(2027, 3, 31));
+        assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(vm.cargar()));
+        vm.fechaNueva().set(LocalDate.of(2026, 1, 1));
+        assertEquals("No se puede cerrar una fecha pasada.", mensaje(vm.cerrar()));
+        vm.seleccionado().set(new DiaCerrado(LocalDate.of(2027, 1, 15), "Feriado"));
+        assertEquals("Ese día no estaba cerrado.", mensaje(vm.reabrir()));
     }
 }
