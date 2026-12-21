@@ -11,6 +11,7 @@ import com.saludxpert.dominio.NuevaRecepcionista;
 import com.saludxpert.dominio.NuevoDoctor;
 import com.saludxpert.dominio.Paciente;
 import com.saludxpert.dominio.Recepcionista;
+import com.saludxpert.dominio.Telefono;
 import com.saludxpert.dominio.TramoHorario;
 import com.saludxpert.seguridad.Sesion;
 import com.saludxpert.servicios.CuentaCreada;
@@ -31,6 +32,7 @@ import com.saludxpert.ui.vistas.VistaHorarioDoctorAdmin;
 import com.saludxpert.ui.vistas.VistaMiPerfil;
 import com.saludxpert.ui.vistas.VistaMisCitas;
 import com.saludxpert.ui.vistas.VistaPersonalAdmin;
+import com.saludxpert.ui.vistas.VistaTelefono;
 import com.saludxpert.ui.vm.AgendaDoctorViewModel;
 import com.saludxpert.ui.vm.AgendarCitaViewModel;
 import com.saludxpert.ui.vm.AgendarParaPacienteViewModel;
@@ -44,6 +46,7 @@ import com.saludxpert.ui.vm.HorarioDoctorAdminViewModel;
 import com.saludxpert.ui.vm.MiPerfilViewModel;
 import com.saludxpert.ui.vm.MisCitasViewModel;
 import com.saludxpert.ui.vm.PersonalAdminViewModel;
+import com.saludxpert.ui.vm.TelefonoViewModel;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -68,9 +71,9 @@ final class Pantallas {
         return switch (sesion.rol()) {
             case PACIENTE -> List.of(agendarCita(sesion, servicios), misCitas(sesion, servicios),
                     miPerfil(sesion, servicios));
-            case DOCTOR -> List.of(agendaDoctor(sesion, servicios));
+            case DOCTOR -> List.of(agendaDoctor(sesion, servicios), miTelefono(sesion, servicios));
             case RECEPCIONISTA -> List.of(citasDelDia(sesion, servicios), buscarPaciente(sesion, servicios),
-                    agendarParaPaciente(sesion, servicios));
+                    agendarParaPaciente(sesion, servicios), miTelefono(sesion, servicios));
             case ADMIN -> List.of(centro(sesion, servicios), diasCerrados(sesion, servicios),
                     horarioDoctor(sesion, servicios), personal(sesion, servicios),
                     auditoria(sesion, servicios), especialidades(sesion, servicios));
@@ -119,6 +122,21 @@ final class Pantallas {
                     @Override
                     public List<Especialidad> especialidades(final Sesion s) {
                         return servicios.directorio.especialidades(s);
+                    }
+                })));
+    }
+
+    private static Seccion miTelefono(final Sesion sesion, final Servicios servicios) {
+        return new Seccion("Mi teléfono", () -> new VistaTelefono(new TelefonoViewModel(sesion,
+                new TelefonoViewModel.PerfilTelefono() {
+                    @Override
+                    public Telefono actual(final Sesion s) {
+                        return servicios.perfil.miTelefono(s);
+                    }
+
+                    @Override
+                    public void cambiar(final Sesion s, final Telefono telefono) {
+                        servicios.perfil.cambiarMiTelefono(s, telefono);
                     }
                 })));
     }

@@ -61,6 +61,26 @@ public final class PerfilServicio {
     }
 
     /**
+     * Current phone of the caller's own profile.
+     *
+     * @param sesion caller session with a profile
+     * @return the stored phone
+     * @throws AccesoDenegadoException if the account has no editable profile (administrator)
+     */
+    public Telefono miTelefono(final Sesion sesion) {
+        sesion.exigir(Permiso.EDITAR_PERFIL_PROPIO);
+        return switch (sesion.rol()) {
+            case PACIENTE -> pacientes.buscarPorId(sesion.perfilIdObligatorio())
+                    .orElseThrow(() -> new IllegalStateException("El paciente no se encuentra.")).telefono();
+            case DOCTOR -> doctores.buscarPorId(sesion.perfilIdObligatorio())
+                    .orElseThrow(() -> new IllegalStateException("El doctor no se encuentra.")).telefono();
+            case RECEPCIONISTA -> recepcionistas.buscarPorId(sesion.perfilIdObligatorio())
+                    .orElseThrow(() -> new IllegalStateException("La recepcionista no se encuentra.")).telefono();
+            default -> throw new AccesoDenegadoException();
+        };
+    }
+
+    /**
      * Changes one's own phone (patient, doctor or receptionist).
      *
      * @param sesion   caller session with a profile
