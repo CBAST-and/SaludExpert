@@ -101,7 +101,7 @@ it), reset it without the interface; the new password is temporary and must be
 changed on the next login:
 
 ```bash
-mvn compile exec:java@reset-password -Dcorreo=you@example.com -Dpassword=Nueva-Clave-2027
+mvn compile exec:java@reset-password "-Dcorreo=you@example.com" "-Dpassword=Nueva-Clave-2027"
 ```
 
 The schema and its design decisions are documented in
