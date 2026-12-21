@@ -268,6 +268,17 @@
                             <mainClass>com.saludxpert.db.MigrateMain</mainClass>
                         </configuration>
                     </execution>
+                    <!-- Reset a password without the interface (forgotten password):
+                         mvn compile exec:java@reset-password -Dcorreo=... -Dpassword=... -->
+                    <execution>
+                        <id>reset-password</id>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>com.saludxpert.db.PasswordResetMain</mainClass>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
             <!-- Ejecutar con: mvn javafx:run -->

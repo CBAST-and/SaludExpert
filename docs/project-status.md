@@ -216,6 +216,9 @@ mvn javafx:run
 # Create or update the tables without opening the interface
 mvn compile exec:java@migrate
 
+# Locked out (forgotten password, no other administrator): temporary reset
+mvn compile exec:java@reset-password -Dcorreo=you@example.com -Dpassword=Nueva-Clave-2027
+
 # Tests without a database (167): domain, security, configuration, screen logic.
 # The 212 that use a database skip themselves when the variables are not set.
 mvn test

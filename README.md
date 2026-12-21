@@ -96,6 +96,14 @@ opening the UI:
 mvn compile exec:java@migrate
 ```
 
+If you are locked out (forgotten password and no other administrator to reset
+it), reset it without the interface; the new password is temporary and must be
+changed on the next login:
+
+```bash
+mvn compile exec:java@reset-password -Dcorreo=you@example.com -Dpassword=Nueva-Clave-2027
+```
+
 The schema and its design decisions are documented in
 [docs/database-schema.md](docs/database-schema.md).
 
