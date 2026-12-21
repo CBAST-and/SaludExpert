@@ -264,6 +264,17 @@ final class Pantallas {
                     public void cancelar(final Sesion s, final long citaId, final String motivo) {
                         servicios.citas.cancelar(s, citaId, motivo);
                     }
+
+                    @Override
+                    public List<LocalTime> franjas(final Sesion s, final long doctorId, final LocalDate fecha) {
+                        return servicios.citas.franjasDisponibles(s, doctorId, fecha);
+                    }
+
+                    @Override
+                    public Cita reprogramar(final Sesion s, final long citaId, final LocalDate nuevaFecha,
+                            final LocalTime nuevaHora) {
+                        return servicios.citas.reprogramar(s, citaId, nuevaFecha, nuevaHora);
+                    }
                 })));
     }
 
@@ -349,6 +360,17 @@ final class Pantallas {
                     @Override
                     public void cancelar(final Sesion s, final long citaId, final String motivo) {
                         servicios.citas.cancelar(s, citaId, motivo);
+                    }
+
+                    @Override
+                    public List<LocalTime> franjas(final Sesion s, final long doctorId, final LocalDate fecha) {
+                        return servicios.citas.franjasDisponibles(s, doctorId, fecha);
+                    }
+
+                    @Override
+                    public Cita reprogramar(final Sesion s, final long citaId, final LocalDate nuevaFecha,
+                            final LocalTime nuevaHora) {
+                        return servicios.citas.reprogramar(s, citaId, nuevaFecha, nuevaHora);
                     }
                 })));
     }

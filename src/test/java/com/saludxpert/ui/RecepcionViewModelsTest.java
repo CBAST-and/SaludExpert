@@ -68,6 +68,19 @@ class RecepcionViewModelsTest {
             public void cancelar(final Sesion s, final long citaId, final String motivo) {
                 llamadas.add("cancelar:" + citaId + ":" + motivo);
             }
+
+            @Override
+            public List<LocalTime> franjas(final Sesion s, final long doctorId, final LocalDate fecha) {
+                llamadas.add("franjas:" + doctorId + ":" + fecha);
+                return List.of(LocalTime.of(10, 0));
+            }
+
+            @Override
+            public Cita reprogramar(final Sesion s, final long citaId, final LocalDate nuevaFecha,
+                    final LocalTime nuevaHora) {
+                llamadas.add("mover:" + citaId + ":" + nuevaFecha + ":" + nuevaHora);
+                return new Cita(citaId, 7, 10, nuevaFecha, nuevaHora, "Control", EstadoCita.PENDIENTE, null, AHORA);
+            }
         });
     }
 
@@ -99,10 +112,54 @@ class RecepcionViewModelsTest {
             public void cancelar(final Sesion s, final long citaId, final String motivo) {
                 throw new ValidacionException("Indica el motivo de la cancelación.");
             }
+
+            @Override
+            public List<LocalTime> franjas(final Sesion s, final long doctorId, final LocalDate fecha) {
+                throw new DbException("SELECT falló", null);
+            }
+
+            @Override
+            public Cita reprogramar(final Sesion s, final long citaId, final LocalDate nuevaFecha,
+                    final LocalTime nuevaHora) {
+                throw new ValidacionException("Solo se pueden mover citas pendientes.");
+            }
         });
         vm.fecha().set(DIA);
         assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(vm.cargar()));
         assertEquals("Indica el motivo de la cancelación.", mensaje(vm.cancelar(detalle())));
+        vm.fechaNueva().set(DIA);
+        assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(vm.cargarFranjas(detalle())));
+        vm.horaNueva().set(LocalTime.of(10, 0));
+        assertEquals("Solo se pueden mover citas pendientes.", mensaje(vm.reprogramar(detalle())));
+    }
+
+    @Test
+    void citasDelDiaCargaLasFranjasDelDoctorYReprograma() {
+        final List<String> llamadas = new ArrayList<>();
+        final CitasDelDiaViewModel vm = citasDelDia(llamadas);
+        assertEquals("Selecciona una cita.", mensaje(vm.cargarFranjas(null)));
+        assertEquals("Selecciona una fecha.", mensaje(vm.cargarFranjas(detalle())));
+        vm.fechaNueva().set(DIA.plusDays(1));
+        assertInstanceOf(Resultado.Exito.class, vm.cargarFranjas(detalle()));
+        assertEquals(List.of(LocalTime.of(10, 0)), vm.franjas());
+
+        vm.horaNueva().set(LocalTime.of(10, 0));
+        assertEquals("Cita movida al 12/01/2027 a las 10:00.",
+                assertInstanceOf(Resultado.Exito.class, vm.reprogramar(detalle())).valor());
+        assertNull(vm.horaNueva().get());
+        assertTrue(vm.franjas().isEmpty());
+        assertEquals(List.of("franjas:10:2027-01-12", "mover:5:2027-01-12:10:00"), llamadas);
+    }
+
+    @Test
+    void citasDelDiaExigeCitaFechaYHoraParaMover() {
+        final List<String> llamadas = new ArrayList<>();
+        final CitasDelDiaViewModel vm = citasDelDia(llamadas);
+        assertEquals("Selecciona una cita.", mensaje(vm.reprogramar(null)));
+        assertEquals("Selecciona una fecha.", mensaje(vm.reprogramar(detalle())));
+        vm.fechaNueva().set(DIA);
+        assertEquals("Selecciona una hora.", mensaje(vm.reprogramar(detalle())));
+        assertTrue(llamadas.isEmpty());
     }
 
     // -------------------------------------------------------------------- buscar paciente

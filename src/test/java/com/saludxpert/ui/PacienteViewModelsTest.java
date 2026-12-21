@@ -247,6 +247,11 @@ class PacienteViewModelsTest {
 
     private static MisCitasViewModel.CitasPropias citasPropias(final List<CitaDetalle> lista,
             final List<String> canceladas) {
+        return citasPropias(lista, canceladas, new ArrayList<>());
+    }
+
+    private static MisCitasViewModel.CitasPropias citasPropias(final List<CitaDetalle> lista,
+            final List<String> canceladas, final List<String> movidas) {
         return new MisCitasViewModel.CitasPropias() {
             @Override
             public List<CitaDetalle> listar(final Sesion s) {
@@ -256,6 +261,18 @@ class PacienteViewModelsTest {
             @Override
             public void cancelar(final Sesion s, final long citaId, final String motivo) {
                 canceladas.add(citaId + ":" + motivo);
+            }
+
+            @Override
+            public List<LocalTime> franjas(final Sesion s, final long doctorId, final LocalDate fecha) {
+                return List.of(HORA);
+            }
+
+            @Override
+            public Cita reprogramar(final Sesion s, final long citaId, final LocalDate nuevaFecha,
+                    final LocalTime nuevaHora) {
+                movidas.add(citaId + ":" + nuevaFecha + ":" + nuevaHora);
+                return new Cita(citaId, 7, 10, nuevaFecha, nuevaHora, "Control", EstadoCita.PENDIENTE, null, AHORA);
             }
         };
     }
@@ -275,8 +292,23 @@ class PacienteViewModelsTest {
             @Override
             public void cancelar(final Sesion s, final long citaId, final String motivo) {
             }
+
+            @Override
+            public List<LocalTime> franjas(final Sesion s, final long doctorId, final LocalDate fecha) {
+                throw new DbException("SELECT falló", null);
+            }
+
+            @Override
+            public Cita reprogramar(final Sesion s, final long citaId, final LocalDate nuevaFecha,
+                    final LocalTime nuevaHora) {
+                throw new IllegalStateException("detalle interno");
+            }
         });
         assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(bd.cargar()));
+        bd.fechaNueva().set(DIA);
+        assertEquals("No se pudo comunicar con la base de datos. Intenta de nuevo.", mensaje(bd.cargarFranjas(detalle())));
+        bd.horaNueva().set(HORA);
+        assertEquals("Ocurrió un error inesperado. Intenta de nuevo.", mensaje(bd.reprogramar(detalle())));
     }
 
     @Test
@@ -303,6 +335,65 @@ class PacienteViewModelsTest {
             }
         });
         assertEquals("Solo puedes cancelar la cita hasta 2 horas antes.", mensaje(vm.cancelar(detalle())));
+    }
+
+    @Test
+    void misCitasCargaLasFranjasDelDoctorYReprograma() {
+        final List<String> movidas = new ArrayList<>();
+        final MisCitasViewModel vm = new MisCitasViewModel(sesion(),
+                citasPropias(List.of(detalle()), new ArrayList<>(), movidas));
+        assertEquals("Selecciona una cita.", mensaje(vm.cargarFranjas(null)));
+        assertEquals("Selecciona una fecha.", mensaje(vm.cargarFranjas(detalle())));
+        vm.fechaNueva().set(DIA.plusDays(1));
+        assertInstanceOf(Resultado.Exito.class, vm.cargarFranjas(detalle()));
+        assertEquals(List.of(HORA), vm.franjas());
+
+        vm.horaNueva().set(HORA);
+        assertEquals("Cita movida al 12/01/2027 a las 09:00.",
+                assertInstanceOf(Resultado.Exito.class, vm.reprogramar(detalle())).valor());
+        assertEquals(List.of("5:2027-01-12:09:00"), movidas);
+        assertNull(vm.horaNueva().get());
+        assertTrue(vm.franjas().isEmpty());
+    }
+
+    @Test
+    void misCitasExigeCitaFechaYHoraParaMover() {
+        final MisCitasViewModel vm = new MisCitasViewModel(sesion(), citasPropias(List.of(), new ArrayList<>()));
+        assertEquals("Selecciona una cita.", mensaje(vm.reprogramar(null)));
+        assertEquals("Selecciona una fecha.", mensaje(vm.reprogramar(detalle())));
+        vm.fechaNueva().set(DIA);
+        assertEquals("Selecciona una hora.", mensaje(vm.reprogramar(detalle())));
+    }
+
+    @Test
+    void misCitasMuestraElMensajeDelServicioAlMover() {
+        final List<String> movidas = new ArrayList<>();
+        final MisCitasViewModel vm = new MisCitasViewModel(sesion(), new MisCitasViewModel.CitasPropias() {
+            @Override
+            public List<CitaDetalle> listar(final Sesion s) {
+                return List.of();
+            }
+
+            @Override
+            public void cancelar(final Sesion s, final long citaId, final String motivo) {
+            }
+
+            @Override
+            public List<LocalTime> franjas(final Sesion s, final long doctorId, final LocalDate fecha) {
+                return List.of();
+            }
+
+            @Override
+            public Cita reprogramar(final Sesion s, final long citaId, final LocalDate nuevaFecha,
+                    final LocalTime nuevaHora) {
+                movidas.add("intento");
+                throw new ValidacionException("Solo se pueden mover citas pendientes.");
+            }
+        });
+        vm.fechaNueva().set(DIA);
+        vm.horaNueva().set(HORA);
+        assertEquals("Solo se pueden mover citas pendientes.", mensaje(vm.reprogramar(detalle())));
+        assertEquals(List.of("intento"), movidas);
     }
 
     // ---------------------------------------------------------------------------- mi perfil
