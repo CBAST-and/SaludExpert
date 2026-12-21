@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs exclusions.
+
+  Keep this list short and justified: only patterns that are false positives in
+  this codebase, never real defects.
+-->
+<FindBugsFilter>
+    <!--
+      Repositories, services and UI classes receive shared collaborators (the
+      connection pool, the JDBC helper, other repositories/services) through
+      their constructors. That is dependency injection by design: the fields
+      are private and are never handed back to callers.
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Or>
+            <Package name="com.saludxpert.datos"/>
+            <Package name="com.saludxpert.db"/>
+            <Package name="com.saludxpert.servicios"/>
+            <Package name="com.saludxpert.seguridad"/>
+            <Package name="com.saludxpert.ui"/>
+            <Package name="com.saludxpert.config"/>
+        </Or>
+    </Match>
+    <!--
+      Database.dataSource() intentionally hands out the shared pool: the
+      composition root and the JDBC helper are its only consumers.
+    -->
+    <Match>
+        <Class name="com.saludxpert.db.Database"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <!--
+      JavaFX view models intentionally expose their properties (the views bind
+      to them); those objects are mutable by design, so returning them is not a
+      representation exposure bug.
+    -->
+    <Match>
+        <Package name="~com\.saludxpert\.ui\.vm"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+</FindBugsFilter>
