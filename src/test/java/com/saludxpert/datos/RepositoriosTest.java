@@ -230,7 +230,7 @@ class RepositoriosTest extends AbstractDatabaseTest {
         final Doctor d = crearDoctor("luis@doctor.saludxpert.com", "00212345678");
         assertEquals("Luis Gómez", d.nombreCompleto());
         assertEquals("Cardiología", d.especialidad().nombre());
-        assertEquals(40, d.edad());
+        assertEquals(LocalDate.of(1985, 6, 15), d.fechaNacimiento());
         assertEquals(d.id(), doctores.buscarPorUsuarioId(d.usuarioId()).orElseThrow().id());
         assertEquals(1, doctores.listarPorEspecialidad(d.especialidad().id()).size());
         assertTrue(doctores.listarPorEspecialidad(999_999).isEmpty());

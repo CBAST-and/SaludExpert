@@ -1,17 +1,18 @@
 -- ============================================================================
--- V1: esquema base de SaludXpert v2
--- Compatible con MySQL 8 y MariaDB 10.5 o superior.
+-- V1: base schema for SaludXpert v2
+-- Compatible with MySQL 8 and MariaDB 10.5 or newer.
 --
--- MIENTRAS NO EXISTA UNA BASE DE DATOS REAL, este archivo y V2 se editan directamente.
--- El dia que se cree la base de produccion, se CONGELAN (Flyway detecta si cambian) y
--- cualquier cambio posterior va en una migracion nueva (V3, V4...). Ver docs/esquema.md.
+-- WHILE NO REAL DATABASE EXISTS, this file and V2 are edited in place.
+-- Once the production database is created they are FROZEN (Flyway detects any
+-- change and refuses to continue) and every later change goes in a new
+-- migration (V3, V4...). See docs/database-schema.md.
 --
---  * Una sola tabla de identidad (usuarios) con rol; los perfiles cuelgan de ella.
---  * Las citas se identifican por id y la base impide reservas duplicadas del mismo
---    doctor o del mismo paciente en una misma franja.
---  * El horario del centro, sus dias cerrados y la disponibilidad de cada doctor son datos,
---    no constantes del codigo: cada centro medico configura los suyos.
---  * Nada se borra: las cuentas se desactivan (activo = 0).
+--  * A single identity table (usuarios) holds the role; profiles hang from it.
+--  * Appointments are identified by id and the database itself prevents double
+--    booking of the same doctor or the same patient in one slot.
+--  * The center schedule, its closed days and each doctor's availability are
+--    data, not code constants: every medical center configures its own.
+--  * Nothing is deleted: accounts are deactivated (activo = 0).
 -- ============================================================================
 
 CREATE TABLE usuarios (
@@ -26,7 +27,11 @@ CREATE TABLE usuarios (
     ultimo_acceso          DATETIME        NULL,
     creado_en              DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    CONSTRAINT uq_usuarios_correo UNIQUE (correo)
+    -- The collation is case-insensitive, so this also blocks correo variants
+    -- that differ only in letter case.
+    CONSTRAINT uq_usuarios_correo UNIQUE (correo),
+    -- Supports counting active accounts per role without scanning the table.
+    KEY ix_usuarios_rol_activo (rol, activo)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE especialidades (
@@ -37,13 +42,14 @@ CREATE TABLE especialidades (
     CONSTRAINT uq_especialidades_nombre UNIQUE (nombre)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- estatura en centimetros, peso en libras, cedula de 11 digitos y telefono de 10 (sin guiones).
+-- Height in centimeters, weight in pounds, cedula of 11 digits and phone of 10
+-- digits (no dashes) are checked here as well as in the application.
 CREATE TABLE pacientes (
     id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     usuario_id        BIGINT UNSIGNED NOT NULL,
     nombre            VARCHAR(100)    NOT NULL,
     apellido          VARCHAR(100)    NOT NULL,
-    cedula            VARCHAR(20)     NOT NULL,
+    cedula            VARCHAR(11)     NOT NULL,
     telefono          VARCHAR(20)     NOT NULL,
     genero            ENUM('FEMENINO', 'MASCULINO') NOT NULL,
     fecha_nacimiento  DATE            NOT NULL,
@@ -63,50 +69,57 @@ CREATE TABLE pacientes (
     CONSTRAINT ck_pacientes_estatura CHECK (estatura_cm IS NULL OR estatura_cm BETWEEN 30 AND 260),
     CONSTRAINT ck_pacientes_peso_lb CHECK (peso_lb IS NULL OR peso_lb BETWEEN 1 AND 700),
     CONSTRAINT ck_pacientes_cedula CHECK (cedula REGEXP '^[0-9]{11}$'),
-    CONSTRAINT ck_pacientes_telefono CHECK (telefono REGEXP '^[0-9]{10}$')
+    CONSTRAINT ck_pacientes_telefono CHECK (telefono REGEXP '^[0-9]{10}$'),
+    -- Speeds up the default listing order (search itself uses LIKE '%...%').
+    KEY ix_pacientes_nombre (apellido, nombre)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- fecha_nacimiento is optional. The 18-120 year range is enforced by the
+-- application: MySQL CHECK constraints cannot call CURDATE(), so the database
+-- only guards an impossible lower bound here.
 CREATE TABLE doctores (
-    id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    usuario_id       BIGINT UNSIGNED NOT NULL,
-    nombre           VARCHAR(100)    NOT NULL,
-    apellidos        VARCHAR(100)    NOT NULL,
-    cedula           VARCHAR(20)     NOT NULL,
-    telefono         VARCHAR(20)     NOT NULL,
-    genero           ENUM('FEMENINO', 'MASCULINO') NOT NULL,
-    edad             TINYINT UNSIGNED NULL,
-    especialidad_id  INT UNSIGNED    NOT NULL,
-    registrado_en    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    usuario_id        BIGINT UNSIGNED NOT NULL,
+    nombre            VARCHAR(100)    NOT NULL,
+    apellidos         VARCHAR(100)    NOT NULL,
+    cedula            VARCHAR(11)     NOT NULL,
+    telefono          VARCHAR(20)     NOT NULL,
+    genero            ENUM('FEMENINO', 'MASCULINO') NOT NULL,
+    fecha_nacimiento  DATE            NULL,
+    especialidad_id   INT UNSIGNED    NOT NULL,
+    registrado_en     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     CONSTRAINT uq_doctores_usuario UNIQUE (usuario_id),
     CONSTRAINT uq_doctores_cedula UNIQUE (cedula),
     CONSTRAINT fk_doctores_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id),
     CONSTRAINT fk_doctores_especialidad FOREIGN KEY (especialidad_id) REFERENCES especialidades (id),
     CONSTRAINT ck_doctores_cedula CHECK (cedula REGEXP '^[0-9]{11}$'),
-    CONSTRAINT ck_doctores_telefono CHECK (telefono REGEXP '^[0-9]{10}$')
+    CONSTRAINT ck_doctores_telefono CHECK (telefono REGEXP '^[0-9]{10}$'),
+    CONSTRAINT ck_doctores_nacimiento CHECK (fecha_nacimiento IS NULL OR fecha_nacimiento >= '1900-01-01')
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE recepcionistas (
-    id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    usuario_id     BIGINT UNSIGNED NOT NULL,
-    nombre         VARCHAR(100)    NOT NULL,
-    apellidos      VARCHAR(100)    NOT NULL,
-    cedula         VARCHAR(20)     NOT NULL,
-    telefono       VARCHAR(20)     NOT NULL,
-    genero         ENUM('FEMENINO', 'MASCULINO') NOT NULL,
-    edad           TINYINT UNSIGNED NULL,
-    registrado_en  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    usuario_id        BIGINT UNSIGNED NOT NULL,
+    nombre            VARCHAR(100)    NOT NULL,
+    apellidos         VARCHAR(100)    NOT NULL,
+    cedula            VARCHAR(11)     NOT NULL,
+    telefono          VARCHAR(20)     NOT NULL,
+    genero            ENUM('FEMENINO', 'MASCULINO') NOT NULL,
+    fecha_nacimiento  DATE            NULL,
+    registrado_en     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     CONSTRAINT uq_recepcionistas_usuario UNIQUE (usuario_id),
     CONSTRAINT uq_recepcionistas_cedula UNIQUE (cedula),
     CONSTRAINT fk_recepcionistas_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id),
     CONSTRAINT ck_recepcionistas_cedula CHECK (cedula REGEXP '^[0-9]{11}$'),
-    CONSTRAINT ck_recepcionistas_telefono CHECK (telefono REGEXP '^[0-9]{10}$')
+    CONSTRAINT ck_recepcionistas_telefono CHECK (telefono REGEXP '^[0-9]{10}$'),
+    CONSTRAINT ck_recepcionistas_nacimiento CHECK (fecha_nacimiento IS NULL OR fecha_nacimiento >= '1900-01-01')
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- slot_ocupado vale 1 mientras la cita no este cancelada y NULL cuando lo esta.
--- Como NULL no cuenta para las restricciones UNIQUE, una franja cancelada
--- vuelve a quedar libre y no se puede reservar dos veces una franja activa.
+-- slot_ocupado is 1 while the appointment is not cancelled and NULL once it is.
+-- NULL does not take part in UNIQUE constraints, so a cancelled slot becomes
+-- free again and an active slot can never be booked twice.
 CREATE TABLE citas (
     id                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     paciente_id         BIGINT UNSIGNED NOT NULL,
@@ -123,12 +136,16 @@ CREATE TABLE citas (
     CONSTRAINT uq_citas_paciente_franja UNIQUE (paciente_id, fecha, hora, slot_ocupado),
     CONSTRAINT fk_citas_paciente FOREIGN KEY (paciente_id) REFERENCES pacientes (id),
     CONSTRAINT fk_citas_doctor FOREIGN KEY (doctor_id) REFERENCES doctores (id),
+    -- A cancellation reason only makes sense on a cancelled appointment.
+    CONSTRAINT ck_citas_motivo_cancelacion CHECK (motivo_cancelacion IS NULL OR estado = 'CANCELADA'),
     KEY ix_citas_doctor_fecha (doctor_id, fecha),
     KEY ix_citas_paciente_fecha (paciente_id, fecha),
-    KEY ix_citas_fecha (fecha)
+    KEY ix_citas_fecha (fecha),
+    -- Supports counting active appointments from a date.
+    KEY ix_citas_estado_fecha (estado, fecha)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- Registro de quien hace que (solo se agregan lineas).
+-- Record of who did what (append-only).
 CREATE TABLE auditoria (
     id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     usuario_id  BIGINT UNSIGNED NULL,
@@ -140,11 +157,12 @@ CREATE TABLE auditoria (
     PRIMARY KEY (id),
     CONSTRAINT fk_auditoria_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE SET NULL,
     KEY ix_auditoria_entidad (entidad, entidad_id),
-    KEY ix_auditoria_fecha (creado_en)
+    KEY ix_auditoria_fecha (creado_en),
+    KEY ix_auditoria_usuario (usuario_id, creado_en)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- Configuracion del centro medico (una sola fila: id = 1).
+-- Medical center configuration (a single row: id = 1).
 -- ----------------------------------------------------------------------------
 CREATE TABLE centro (
     id                          TINYINT UNSIGNED  NOT NULL,
@@ -162,36 +180,34 @@ CREATE TABLE centro (
     CONSTRAINT ck_centro_max_citas CHECK (max_citas_pendientes >= 1)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- Horario de atencion del centro por dia de la semana (1 = lunes ... 7 = domingo, como ISO).
--- Un dia puede tener varios tramos (por ejemplo, manana y tarde con descanso al mediodia).
--- Un dia sin tramos es un dia en que el centro no atiende.
+-- Opening hours of the center per weekday (1 = Monday ... 7 = Sunday, as ISO).
+-- A day may have several shifts (for example morning and afternoon with a
+-- lunch break). A day without shifts is a day the center does not open.
+-- (dia_semana, desde) is the natural key: two shifts cannot start at the same
+-- minute.
 CREATE TABLE horario_centro (
-    id          INT UNSIGNED     NOT NULL AUTO_INCREMENT,
     dia_semana  TINYINT UNSIGNED NOT NULL,
     desde       TIME             NOT NULL,
     hasta       TIME             NOT NULL,
-    PRIMARY KEY (id),
+    PRIMARY KEY (dia_semana, desde),
     CONSTRAINT ck_horario_centro_dia CHECK (dia_semana BETWEEN 1 AND 7),
-    CONSTRAINT ck_horario_centro_tramo CHECK (desde < hasta),
-    KEY ix_horario_centro_dia (dia_semana)
+    CONSTRAINT ck_horario_centro_tramo CHECK (desde < hasta)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- Horario propio de un doctor. Si un doctor no tiene NINGUNA fila, atiende en el horario del centro.
--- Si tiene filas, solo atiende los dias y horas indicados (siempre dentro del horario del centro).
+-- A doctor's own schedule. A doctor with NO rows works the center schedule;
+-- with rows, only the listed days and hours (always inside the center schedule).
 CREATE TABLE horario_doctor (
-    id          INT UNSIGNED     NOT NULL AUTO_INCREMENT,
     doctor_id   BIGINT UNSIGNED  NOT NULL,
     dia_semana  TINYINT UNSIGNED NOT NULL,
     desde       TIME             NOT NULL,
     hasta       TIME             NOT NULL,
-    PRIMARY KEY (id),
+    PRIMARY KEY (doctor_id, dia_semana, desde),
     CONSTRAINT fk_horario_doctor_doctor FOREIGN KEY (doctor_id) REFERENCES doctores (id),
     CONSTRAINT ck_horario_doctor_dia CHECK (dia_semana BETWEEN 1 AND 7),
-    CONSTRAINT ck_horario_doctor_tramo CHECK (desde < hasta),
-    KEY ix_horario_doctor (doctor_id, dia_semana)
+    CONSTRAINT ck_horario_doctor_tramo CHECK (desde < hasta)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- Dias en que el centro no atiende (feriados, cierres por mantenimiento...).
+-- Days the center does not open (holidays, maintenance...).
 CREATE TABLE dias_cerrados (
     fecha   DATE         NOT NULL,
     motivo  VARCHAR(200) NOT NULL,

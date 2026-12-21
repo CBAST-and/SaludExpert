@@ -5,6 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.LocalDate;
 
 /** Utilidades para leer y escribir columnas que admiten NULL. */
 public final class Params {
@@ -33,6 +34,14 @@ public final class Params {
             ps.setNull(index, Types.DECIMAL);
         } else {
             ps.setBigDecimal(index, value);
+        }
+    }
+
+    public static void setFecha(final PreparedStatement ps, final int index, final LocalDate value) throws SQLException {
+        if (value == null) {
+            ps.setNull(index, Types.DATE);
+        } else {
+            ps.setObject(index, value);
         }
     }
 

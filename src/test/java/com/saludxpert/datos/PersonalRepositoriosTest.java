@@ -113,7 +113,7 @@ class PersonalRepositoriosTest extends AbstractDatabaseTest {
         assertEquals("Gómez Ñ", tras.apellidos());
         assertEquals("8297778888", tras.telefono().valor());
         assertEquals(Genero.FEMENINO, tras.genero());
-        assertEquals(null, tras.edad());
+        assertEquals(null, tras.fechaNacimiento());
         assertEquals("Pediatría", tras.especialidad().nombre());
         assertEquals(d.cedula(), tras.cedula());
         assertEquals(d.correo(), tras.correo());
@@ -139,10 +139,10 @@ class PersonalRepositoriosTest extends AbstractDatabaseTest {
         assertTrue(r.activo());
 
         assertTrue(recepcionistas.actualizar(r.id(), new CambiosRecepcionista("Rosa", "Mora", Telefono.de("8294445555"),
-                Genero.FEMENINO, 31)));
+                Genero.FEMENINO, LocalDate.of(1994, 1, 10))));
         final Recepcionista tras = recepcionistas.buscarPorId(r.id()).orElseThrow();
         assertEquals("Rosa", tras.nombre());
-        assertEquals(31, tras.edad());
+        assertEquals(LocalDate.of(1994, 1, 10), tras.fechaNacimiento());
         assertEquals(r.cedula(), tras.cedula());
         assertTrue(recepcionistas.actualizarTelefono(r.id(), Telefono.de("8091112222")));
         assertEquals("8091112222", recepcionistas.buscarPorId(r.id()).orElseThrow().telefono().valor());

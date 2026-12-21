@@ -1,8 +1,9 @@
 package com.saludxpert.dominio;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** Perfil de recepcionista. edad puede ser null. */
+/** Perfil de recepcionista. fechaNacimiento puede ser null. */
 public record Recepcionista(
         long id,
         long usuarioId,
@@ -11,7 +12,7 @@ public record Recepcionista(
         Cedula cedula,
         Telefono telefono,
         Genero genero,
-        Integer edad,
+        LocalDate fechaNacimiento,
         Correo correo,
         boolean activo,
         LocalDateTime registradoEn) {

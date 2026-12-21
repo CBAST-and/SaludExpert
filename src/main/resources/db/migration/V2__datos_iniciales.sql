@@ -1,6 +1,6 @@
--- V2: datos de partida. Todo esto lo puede cambiar el administrador desde la aplicacion
--- (configuracion del centro, horario, especialidades). Son valores razonables para empezar,
--- no un catalogo ni un horario oficial.
+-- V2: starting data. The administrator can change all of it from the application
+-- (center configuration, schedule, specialties). These are reasonable starting values,
+-- not an official catalog or schedule.
 
 INSERT INTO especialidades (nombre) VALUES
     ('Medicina general'),
@@ -14,13 +14,13 @@ INSERT INTO especialidades (nombre) VALUES
     ('Psiquiatría'),
     ('Odontología');
 
--- Franjas de 30 minutos; hay que pedir la cita con al menos 1 hora de antelacion y hasta 90 dias
--- antes; un paciente puede cancelar hasta 2 horas antes y tener 3 citas pendientes a la vez.
+-- 30-minute slots; appointments must be requested at least 1 hour in advance and up to
+-- 90 days ahead; a patient can cancel up to 2 hours before and hold 3 pending appointments.
 INSERT INTO centro (id, nombre, duracion_franja_min, antelacion_minima_min, dias_max_anticipacion,
                     horas_limite_cancelacion, max_citas_pendientes, zona_horaria)
 VALUES (1, 'Centro médico', 30, 60, 90, 2, 3, 'America/Santo_Domingo');
 
--- Lunes a viernes de 8:00 a 17:00 y sabados de 8:00 a 12:00. Los domingos no se atiende.
+-- Monday to Friday 8:00-17:00 and Saturday 8:00-12:00. Closed on Sundays.
 INSERT INTO horario_centro (dia_semana, desde, hasta) VALUES
     (1, '08:00:00', '17:00:00'),
     (2, '08:00:00', '17:00:00'),

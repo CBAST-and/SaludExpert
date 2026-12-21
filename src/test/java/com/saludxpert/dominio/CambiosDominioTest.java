@@ -92,17 +92,18 @@ class CambiosDominioTest {
     // ------------------------------------------------------------------------- personal
 
     @Test
-    void losCambiosDelPersonalValidanNombreYEdad() {
-        assertThrows(ValidacionException.class, () -> new CambiosDoctor(" ", "Gómez", TELEFONO, Genero.MASCULINO, 40, 1));
-        assertThrows(ValidacionException.class, () -> new CambiosDoctor("Luis", "Gómez", TELEFONO, Genero.MASCULINO, 17, 1));
-        assertThrows(ValidacionException.class, () -> new CambiosDoctor("Luis", "Gómez", TELEFONO, Genero.MASCULINO, 121, 1));
-        assertThrows(NullPointerException.class, () -> new CambiosDoctor("Luis", "Gómez", null, Genero.MASCULINO, 40, 1));
-        assertThrows(NullPointerException.class, () -> new CambiosDoctor("Luis", "Gómez", TELEFONO, null, 40, 1));
+    void losCambiosDelPersonalValidanNombreYFechaDeNacimiento() {
+        final LocalDate nacimiento = LocalDate.of(1985, 6, 15);
+        assertThrows(ValidacionException.class, () -> new CambiosDoctor(" ", "Gómez", TELEFONO, Genero.MASCULINO, nacimiento, 1));
+        assertThrows(ValidacionException.class, () -> new CambiosDoctor("Luis", "Gómez", TELEFONO, Genero.MASCULINO, LocalDate.now().minusYears(17), 1));
+        assertThrows(ValidacionException.class, () -> new CambiosDoctor("Luis", "Gómez", TELEFONO, Genero.MASCULINO, LocalDate.now().minusYears(121), 1));
+        assertThrows(NullPointerException.class, () -> new CambiosDoctor("Luis", "Gómez", null, Genero.MASCULINO, nacimiento, 1));
+        assertThrows(NullPointerException.class, () -> new CambiosDoctor("Luis", "Gómez", TELEFONO, null, nacimiento, 1));
         assertEquals("Luis", new CambiosDoctor(" Luis ", "Gómez", TELEFONO, Genero.MASCULINO, null, 1).nombre());
 
-        assertThrows(ValidacionException.class, () -> new CambiosRecepcionista("", "Mora", TELEFONO, Genero.FEMENINO, 29));
-        assertThrows(ValidacionException.class, () -> new CambiosRecepcionista("Rita", "Mora", TELEFONO, Genero.FEMENINO, 17));
-        assertThrows(NullPointerException.class, () -> new CambiosRecepcionista("Rita", "Mora", null, Genero.FEMENINO, 29));
-        assertEquals("Mora", new CambiosRecepcionista("Rita", " Mora ", TELEFONO, Genero.FEMENINO, 18).apellidos());
+        assertThrows(ValidacionException.class, () -> new CambiosRecepcionista("", "Mora", TELEFONO, Genero.FEMENINO, nacimiento));
+        assertThrows(ValidacionException.class, () -> new CambiosRecepcionista("Rita", "Mora", TELEFONO, Genero.FEMENINO, LocalDate.now().minusYears(17)));
+        assertThrows(NullPointerException.class, () -> new CambiosRecepcionista("Rita", "Mora", null, Genero.FEMENINO, nacimiento));
+        assertEquals("Mora", new CambiosRecepcionista("Rita", " Mora ", TELEFONO, Genero.FEMENINO, LocalDate.now().minusYears(18)).apellidos());
     }
 }

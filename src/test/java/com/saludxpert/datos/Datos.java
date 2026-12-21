@@ -40,11 +40,12 @@ public final class Datos {
     }
 
     public static NuevoDoctor doctor(final String cedula, final long especialidadId) {
-        return new NuevoDoctor("Luis", "Gómez", Cedula.de(cedula), Telefono.de("8091112222"), Genero.MASCULINO, 40,
-                especialidadId);
+        return new NuevoDoctor("Luis", "Gómez", Cedula.de(cedula), Telefono.de("8091112222"), Genero.MASCULINO,
+                LocalDate.of(1985, 6, 15), especialidadId);
     }
 
     public static NuevaRecepcionista recepcionista(final String cedula) {
-        return new NuevaRecepcionista("Rita", "Mora", Cedula.de(cedula), Telefono.de("8093334444"), Genero.FEMENINO, 29);
+        return new NuevaRecepcionista("Rita", "Mora", Cedula.de(cedula), Telefono.de("8093334444"), Genero.FEMENINO,
+                LocalDate.of(1996, 3, 2));
     }
 }

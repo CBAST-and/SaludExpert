@@ -1,8 +1,9 @@
 package com.saludxpert.dominio;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** Perfil de doctor. edad puede ser null. activo refleja si su cuenta puede iniciar sesión y recibir citas. */
+/** Perfil de doctor. fechaNacimiento puede ser null. activo refleja si su cuenta puede iniciar sesión y recibir citas. */
 public record Doctor(
         long id,
         long usuarioId,
@@ -11,7 +12,7 @@ public record Doctor(
         Cedula cedula,
         Telefono telefono,
         Genero genero,
-        Integer edad,
+        LocalDate fechaNacimiento,
         Especialidad especialidad,
         Correo correo,
         boolean activo,

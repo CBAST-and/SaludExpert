@@ -11,6 +11,7 @@ import com.saludxpert.dominio.Genero;
 import com.saludxpert.dominio.NuevaRecepcionista;
 import com.saludxpert.dominio.Recepcionista;
 import com.saludxpert.dominio.Telefono;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +20,7 @@ import java.util.Optional;
 public final class RecepcionistaRepositorio {
 
     private static final String SELECT = "SELECT r.id, r.usuario_id, r.nombre, r.apellidos, r.cedula, r.telefono, "
-            + "r.genero, r.edad, r.registrado_en, u.correo, u.activo FROM recepcionistas r "
+            + "r.genero, r.fecha_nacimiento, r.registrado_en, u.correo, u.activo FROM recepcionistas r "
             + "JOIN usuarios u ON u.id = r.usuario_id";
 
     private static final String ORDEN = " ORDER BY r.apellidos, r.nombre";
@@ -32,7 +33,7 @@ public final class RecepcionistaRepositorio {
             new Cedula(rs.getString("cedula")),
             new Telefono(rs.getString("telefono")),
             Genero.valueOf(rs.getString("genero")),
-            Params.getInteger(rs, "edad"),
+            rs.getObject("fecha_nacimiento", LocalDate.class),
             new Correo(rs.getString("correo")),
             rs.getBoolean("activo"),
             rs.getObject("registrado_en", LocalDateTime.class));
@@ -64,27 +65,27 @@ public final class RecepcionistaRepositorio {
     /** @throws com.saludxpert.db.ClaveDuplicadaException si la cédula o la cuenta ya tienen perfil */
     public Recepcionista insertar(final long usuarioId, final NuevaRecepcionista nueva) {
         final long id = jdbc.insert("INSERT INTO recepcionistas (usuario_id, nombre, apellidos, cedula, telefono, "
-                + "genero, edad) VALUES (?, ?, ?, ?, ?, ?, ?)", ps -> {
+                + "genero, fecha_nacimiento) VALUES (?, ?, ?, ?, ?, ?, ?)", ps -> {
                     ps.setLong(1, usuarioId);
                     ps.setString(2, nueva.nombre());
                     ps.setString(3, nueva.apellidos());
                     ps.setString(4, nueva.cedula().valor());
                     ps.setString(5, nueva.telefono().valor());
                     ps.setString(6, nueva.genero().name());
-                    Params.setInteger(ps, 7, nueva.edad());
+                    Params.setFecha(ps, 7, nueva.fechaNacimiento());
                 });
         return buscarPorId(id).orElseThrow(() -> new IllegalStateException("La recepcionista recién creada no se encuentra."));
     }
 
     /** @return true si la recepcionista existe */
     public boolean actualizar(final long id, final CambiosRecepcionista c) {
-        return jdbc.update("UPDATE recepcionistas SET nombre = ?, apellidos = ?, telefono = ?, genero = ?, edad = ? "
+        return jdbc.update("UPDATE recepcionistas SET nombre = ?, apellidos = ?, telefono = ?, genero = ?, fecha_nacimiento = ? "
                 + "WHERE id = ?", ps -> {
                     ps.setString(1, c.nombre());
                     ps.setString(2, c.apellidos());
                     ps.setString(3, c.telefono().valor());
                     ps.setString(4, c.genero().name());
-                    Params.setInteger(ps, 5, c.edad());
+                    Params.setFecha(ps, 5, c.fechaNacimiento());
                     ps.setLong(6, id);
                 }) > 0;
     }

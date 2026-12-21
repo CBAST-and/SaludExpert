@@ -1,15 +1,16 @@
 package com.saludxpert.dominio;
 
+import java.time.LocalDate;
 import java.util.Objects;
 
-/** Datos para registrar un doctor. edad puede ser null. */
+/** Datos para registrar un doctor. fechaNacimiento puede ser null. */
 public record NuevoDoctor(
         String nombre,
         String apellidos,
         Cedula cedula,
         Telefono telefono,
         Genero genero,
-        Integer edad,
+        LocalDate fechaNacimiento,
         long especialidadId) {
 
     public NuevoDoctor {
@@ -18,6 +19,6 @@ public record NuevoDoctor(
         Objects.requireNonNull(cedula, "cedula");
         Objects.requireNonNull(telefono, "telefono");
         Objects.requireNonNull(genero, "genero");
-        edad = ValidacionesPersonal.edad(edad);
+        fechaNacimiento = ValidacionesPersonal.fechaNacimiento(fechaNacimiento);
     }
 }

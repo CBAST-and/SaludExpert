@@ -74,17 +74,19 @@ class NuevosRegistrosTest {
     }
 
     @Test
-    void doctorYRecepcionistaValidanEdadYNombre() {
+    void doctorYRecepcionistaValidanFechaDeNacimientoYNombre() {
         final Cedula cedula = Cedula.de("00212345678");
         final Telefono telefono = Telefono.de("8091112222");
         assertThrows(ValidacionException.class,
-                () -> new NuevoDoctor(" ", "Gómez", cedula, telefono, Genero.MASCULINO, 40, 1));
+                () -> new NuevoDoctor(" ", "Gómez", cedula, telefono, Genero.MASCULINO, LocalDate.of(1985, 6, 15), 1));
         assertThrows(ValidacionException.class,
-                () -> new NuevoDoctor("Luis", "Gómez", cedula, telefono, Genero.MASCULINO, 17, 1));
+                () -> new NuevoDoctor("Luis", "Gómez", cedula, telefono, Genero.MASCULINO, LocalDate.now().minusYears(17), 1));
         assertThrows(ValidacionException.class,
-                () -> new NuevaRecepcionista("Rita", "Mora", cedula, telefono, Genero.FEMENINO, 121));
+                () -> new NuevoDoctor("Luis", "Gómez", cedula, telefono, Genero.MASCULINO, LocalDate.now().plusDays(1), 1));
+        assertThrows(ValidacionException.class,
+                () -> new NuevaRecepcionista("Rita", "Mora", cedula, telefono, Genero.FEMENINO, LocalDate.now().minusYears(121)));
         new NuevoDoctor("Luis", "Gómez", cedula, telefono, Genero.MASCULINO, null, 1);
-        new NuevaRecepcionista("Rita", "Mora", cedula, telefono, Genero.FEMENINO, 18);
+        new NuevaRecepcionista("Rita", "Mora", cedula, telefono, Genero.FEMENINO, LocalDate.now().minusYears(18));
     }
 
     @Test

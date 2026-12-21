@@ -1,5 +1,6 @@
 package com.saludxpert.dominio;
 
+import java.time.LocalDate;
 import java.util.Objects;
 
 /** Lo que el administrador puede cambiar de un doctor. La cédula y el correo no se cambian. */
@@ -8,7 +9,7 @@ public record CambiosDoctor(
         String apellidos,
         Telefono telefono,
         Genero genero,
-        Integer edad,
+        LocalDate fechaNacimiento,
         long especialidadId) {
 
     public CambiosDoctor {
@@ -16,6 +17,6 @@ public record CambiosDoctor(
         apellidos = Texto.requerido(apellidos, "Los apellidos", 100);
         Objects.requireNonNull(telefono, "telefono");
         Objects.requireNonNull(genero, "genero");
-        edad = ValidacionesPersonal.edad(edad);
+        fechaNacimiento = ValidacionesPersonal.fechaNacimiento(fechaNacimiento);
     }
 }

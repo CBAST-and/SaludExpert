@@ -16,6 +16,7 @@ import com.saludxpert.dominio.Telefono;
 import com.saludxpert.dominio.ValidacionException;
 import com.saludxpert.seguridad.AccesoDenegadoException;
 import com.saludxpert.seguridad.Sesion;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,10 +67,10 @@ class PersonalServicioTest extends AbstractDatabaseTest {
     void elAdministradorEditaUnDoctorSinTocarCedulaNiCorreo() {
         final long pediatria = ctx.especialidades.buscarPorNombre("Pediatría").orElseThrow().id();
         final Doctor tras = ctx.personal.actualizarDoctor(admin, luis.id(), new CambiosDoctor("Luisa", "Núñez",
-                Telefono.de("8297778888"), Genero.FEMENINO, 45, pediatria));
+                Telefono.de("8297778888"), Genero.FEMENINO, LocalDate.of(1980, 1, 1), pediatria));
         assertEquals("Luisa Núñez", tras.nombreCompleto());
         assertEquals("Pediatría", tras.especialidad().nombre());
-        assertEquals(45, tras.edad());
+        assertEquals(LocalDate.of(1980, 1, 1), tras.fechaNacimiento());
         assertEquals(luis.cedula(), tras.cedula());
         assertEquals(luis.correo(), tras.correo());
         assertEquals(luis.usuarioId(), tras.usuarioId());
@@ -81,19 +82,19 @@ class PersonalServicioTest extends AbstractDatabaseTest {
     void editarUnDoctorConDatosInvalidosNoCambiaNada() {
         assertEquals("La especialidad seleccionada no existe.", assertThrows(ValidacionException.class,
                 () -> ctx.personal.actualizarDoctor(admin, luis.id(), new CambiosDoctor("Luis", "Gómez",
-                        Telefono.de("8297778888"), Genero.MASCULINO, 40, 999_999))).getMessage());
+                        Telefono.de("8297778888"), Genero.MASCULINO, LocalDate.of(1985, 6, 15), 999_999))).getMessage());
         assertEquals("El doctor no existe.", assertThrows(ValidacionException.class,
                 () -> ctx.personal.actualizarDoctor(admin, 999_999, new CambiosDoctor("Luis", "Gómez",
-                        Telefono.de("8297778888"), Genero.MASCULINO, 40, luis.especialidad().id()))).getMessage());
+                        Telefono.de("8297778888"), Genero.MASCULINO, LocalDate.of(1985, 6, 15), luis.especialidad().id()))).getMessage());
         assertEquals(luis.nombre(), ctx.personal.doctores(admin).stream().filter(d -> d.id() == luis.id()).findFirst().orElseThrow().nombre());
     }
 
     @Test
     void elAdministradorEditaUnaRecepcionista() {
         final Recepcionista tras = ctx.personal.actualizarRecepcionista(admin, rita.id(),
-                new CambiosRecepcionista("Rosa", "Peña", Telefono.de("8294445555"), Genero.FEMENINO, 33));
+                new CambiosRecepcionista("Rosa", "Peña", Telefono.de("8294445555"), Genero.FEMENINO, LocalDate.of(1992, 7, 20)));
         assertEquals("Rosa Peña", tras.nombreCompleto());
-        assertEquals(33, tras.edad());
+        assertEquals(LocalDate.of(1992, 7, 20), tras.fechaNacimiento());
         assertEquals(rita.cedula(), tras.cedula());
         assertEquals(rita.correo(), tras.correo());
         assertEquals("La recepcionista no existe.", assertThrows(ValidacionException.class,

@@ -12,6 +12,7 @@ import com.saludxpert.dominio.Especialidad;
 import com.saludxpert.dominio.Genero;
 import com.saludxpert.dominio.NuevoDoctor;
 import com.saludxpert.dominio.Telefono;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,7 @@ import java.util.Optional;
 public final class DoctorRepositorio {
 
     private static final String SELECT = "SELECT d.id, d.usuario_id, d.nombre, d.apellidos, d.cedula, d.telefono, "
-            + "d.genero, d.edad, d.registrado_en, u.correo, u.activo, e.id AS esp_id, e.nombre AS esp_nombre, "
+            + "d.genero, d.fecha_nacimiento, d.registrado_en, u.correo, u.activo, e.id AS esp_id, e.nombre AS esp_nombre, "
             + "e.descripcion AS esp_descripcion FROM doctores d JOIN usuarios u ON u.id = d.usuario_id "
             + "JOIN especialidades e ON e.id = d.especialidad_id";
 
@@ -34,7 +35,7 @@ public final class DoctorRepositorio {
             new Cedula(rs.getString("cedula")),
             new Telefono(rs.getString("telefono")),
             Genero.valueOf(rs.getString("genero")),
-            Params.getInteger(rs, "edad"),
+            rs.getObject("fecha_nacimiento", LocalDate.class),
             new Especialidad(rs.getLong("esp_id"), rs.getString("esp_nombre"), rs.getString("esp_descripcion")),
             new Correo(rs.getString("correo")),
             rs.getBoolean("activo"),
@@ -87,14 +88,14 @@ public final class DoctorRepositorio {
     /** @throws com.saludxpert.db.ClaveDuplicadaException si la cédula o la cuenta ya tienen perfil */
     public Doctor insertar(final long usuarioId, final NuevoDoctor nuevo) {
         final long id = jdbc.insert("INSERT INTO doctores (usuario_id, nombre, apellidos, cedula, telefono, genero, "
-                + "edad, especialidad_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", ps -> {
+                + "fecha_nacimiento, especialidad_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", ps -> {
                     ps.setLong(1, usuarioId);
                     ps.setString(2, nuevo.nombre());
                     ps.setString(3, nuevo.apellidos());
                     ps.setString(4, nuevo.cedula().valor());
                     ps.setString(5, nuevo.telefono().valor());
                     ps.setString(6, nuevo.genero().name());
-                    Params.setInteger(ps, 7, nuevo.edad());
+                    Params.setFecha(ps, 7, nuevo.fechaNacimiento());
                     ps.setLong(8, nuevo.especialidadId());
                 });
         return buscarPorId(id).orElseThrow(() -> new IllegalStateException("El doctor recién creado no se encuentra."));
@@ -102,13 +103,13 @@ public final class DoctorRepositorio {
 
     /** @return true si el doctor existe */
     public boolean actualizar(final long id, final CambiosDoctor c) {
-        return jdbc.update("UPDATE doctores SET nombre = ?, apellidos = ?, telefono = ?, genero = ?, edad = ?, "
+        return jdbc.update("UPDATE doctores SET nombre = ?, apellidos = ?, telefono = ?, genero = ?, fecha_nacimiento = ?, "
                 + "especialidad_id = ? WHERE id = ?", ps -> {
                     ps.setString(1, c.nombre());
                     ps.setString(2, c.apellidos());
                     ps.setString(3, c.telefono().valor());
                     ps.setString(4, c.genero().name());
-                    Params.setInteger(ps, 5, c.edad());
+                    Params.setFecha(ps, 5, c.fechaNacimiento());
                     ps.setLong(6, c.especialidadId());
                     ps.setLong(7, id);
                 }) > 0;
